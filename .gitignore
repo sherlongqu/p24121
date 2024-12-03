@@ -1,0 +1,29 @@
+# Build output
+build/
+*.o
+*.a
+*.so
+*.elf
+*.bin
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+.coverage
+.pytest_cache/
+
+# Runtime data
+*.log
+*.dslog
+!data/*.dslog
+recordings/
+exports/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
