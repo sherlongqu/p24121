@@ -56,3 +56,46 @@ static int solve_linear(int n, double a[4][5], double *x)
 
     return 0;
 }
+
+static int fit_with_terms(const calibration_set_t *set, int terms, double *coeff)
+{
+    double matrix[4][5];
+    double t;
+    double p;
+    double basis[4];
+    int i;
+    int r;
+    int c;
+
+    memset(matrix, 0, sizeof(matrix));
+    memset(coeff, 0, 4 * sizeof(double));
+
+    for (i = 0; i < set->count; ++i) {
+        const calibration_sample_t *s = &set->samples[i];
+        t = (double)s->water_temp_c - (double)set->t_ref_c;
+        p = (double)s->pressure_kpa;
+
+        basis[0] = 1.0;
+        basis[1] = p;
+        basis[2] = t;
+        basis[3] = p * t;
+
+        for (r = 0; r < terms; ++r) {
+            for (c = 0; c < terms; ++c) {
+                matrix[r][c] += basis[r] * basis[c];
+            }
+            matrix[r][terms] += basis[r] * (double)s->reference_depth_m;
+        }
+    }
+
+    return solve_linear(terms, matrix, coeff);
+}
+
+static double model_eval(const double *coeff, int terms, double p, double t)
+{
+    double depth = coeff[0] + coeff[1] * p + coeff[2] * t;
+    if (terms == 4) {
+        depth += coeff[3] * p * t;
+    }
+    return depth;
+}
