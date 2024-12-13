@@ -99,3 +99,89 @@ static double model_eval(const double *coeff, int terms, double p, double t)
     }
     return depth;
 }
+
+int calibration_fit(const calibration_set_t *set, calibration_result_t *result)
+{
+    double coeff[4] = {0.0, 0.0, 0.0, 0.0};
+    double p_min = 0.0;
+    double p_max = 0.0;
+    double mean = 0.0;
+    double ss_tot = 0.0;
+    double ss_res = 0.0;
+    double max_error = 0.0;
+    double error;
+    double t;
+    double p;
+    double predicted;
+    int terms = 4;
+    int i;
+    int rc;
+
+    if (set == NULL || result == NULL) {
+        return -1;
+    }
+    if (set->count < CALIBRATION_MIN_SAMPLES) {
+        return -1;
+    }
+
+    memset(result, 0, sizeof(*result));
+
+    p_min = set->samples[0].pressure_kpa;
+    p_max = p_min;
+    for (i = 0; i < set->count; ++i) {
+        const calibration_sample_t *s = &set->samples[i];
+        if (!isfinite(s->pressure_kpa) || !isfinite(s->water_temp_c)
+            || !isfinite(s->reference_depth_m)) {
+            return -1;
+        }
+        if (s->pressure_kpa < p_min) {
+            p_min = s->pressure_kpa;
+        }
+        if (s->pressure_kpa > p_max) {
+            p_max = s->pressure_kpa;
+        }
+        mean += s->reference_depth_m;
+    }
+
+    if (p_max - p_min < 0.1) {
+        return -1;
+    }
+
+    mean /= set->count;
+
+    rc = fit_with_terms(set, 4, coeff);
+    if (rc != 0) {
+        terms = 3;
+        rc = fit_with_terms(set, 3, coeff);
+        if (rc != 0) {
+            return -1;
+        }
+        result->interaction_disabled = 1;
+    }
+
+    for (i = 0; i < set->count; ++i) {
+        const calibration_sample_t *s = &set->samples[i];
+        t = (double)s->water_temp_c - (double)set->t_ref_c;
+        p = (double)s->pressure_kpa;
+        predicted = model_eval(coeff, terms, p, t);
+        error = predicted - (double)s->reference_depth_m;
+        ss_res += error * error;
+        if (fabs(error) > max_error) {
+            max_error = fabs(error);
+        }
+        ss_tot += ((double)s->reference_depth_m - mean)
+                  * ((double)s->reference_depth_m - mean);
+    }
+
+    result->model.c0 = (float)coeff[0];
+    result->model.c1 = (float)coeff[1];
+    result->model.c2 = (float)coeff[2];
+    result->model.c3 = (float)(terms == 4 ? coeff[3] : 0.0);
+    result->model.t_ref_c = set->t_ref_c;
+    result->n = set->count;
+    result->rmse_m = (float)sqrt(ss_res / set->count);
+    result->max_error_m = (float)max_error;
+    result->r2 = ss_tot > 1e-12 ? (float)(1.0 - ss_res / ss_tot) : 1.0f;
+
+    return 0;
+}
