@@ -185,3 +185,47 @@ int calibration_fit(const calibration_set_t *set, calibration_result_t *result)
 
     return 0;
 }
+
+void calibration_set_init(calibration_set_t *set, float t_ref_c)
+{
+    if (set == NULL) {
+        return;
+    }
+    memset(set, 0, sizeof(*set));
+    set->t_ref_c = isfinite(t_ref_c) ? t_ref_c : DEPTH_REF_TEMP_C;
+}
+
+int calibration_add(calibration_set_t *set,
+                    float pressure_kpa,
+                    float water_temp_c,
+                    float reference_depth_m)
+{
+    calibration_sample_t *sample;
+
+    if (set == NULL) {
+        return -1;
+    }
+    if (set->count >= CALIBRATION_MAX_SAMPLES) {
+        return -2;
+    }
+    if (!isfinite(pressure_kpa) || !isfinite(water_temp_c)
+        || !isfinite(reference_depth_m)) {
+        return -1;
+    }
+
+    sample = &set->samples[set->count++];
+    sample->pressure_kpa = pressure_kpa;
+    sample->water_temp_c = water_temp_c;
+    sample->reference_depth_m = reference_depth_m;
+    return 0;
+}
+
+float calibration_apply(const calibration_result_t *result,
+                        float pressure_kpa,
+                        float water_temp_c)
+{
+    if (result == NULL) {
+        return 0.0f;
+    }
+    return depth_calibration_apply(&result->model, pressure_kpa, water_temp_c);
+}
