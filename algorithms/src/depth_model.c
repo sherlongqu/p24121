@@ -94,3 +94,19 @@ float depth_calibration_apply(const depth_calibration_t *cal,
     dt = water_temp_c - cal->t_ref_c;
     return cal->c0 + cal->c1 * p_kpa + cal->c2 * dt + cal->c3 * p_kpa * dt;
 }
+
+float depth_tether_vertical(float line_m, float tilt_deg)
+{
+    float rad;
+
+    if (line_m <= 0.0f) {
+        return 0.0f;
+    }
+    rad = tilt_deg * 0.017453292519943295f;
+    return line_m * cosf(rad);
+}
+
+float depth_bottom_elevation(float water_surface_elevation_m, float depth_m)
+{
+    return water_surface_elevation_m - depth_m;
+}
