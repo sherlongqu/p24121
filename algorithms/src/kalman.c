@@ -42,3 +42,42 @@ void depth_kalman_reset(depth_kalman_t *filter, float measurement)
     filter->p11 = 0.01f;
     filter->reject_count = 0;
 }
+
+void depth_kalman_predict(depth_kalman_t *filter, float dt_s)
+{
+    float dt;
+    float q;
+    float p00;
+    float p01;
+    float p11;
+
+    if (filter == NULL) {
+        return;
+    }
+
+    dt = clampf(dt_s, 0.0f, 2.0f);
+    if (dt <= 0.0f) {
+        return;
+    }
+
+    q = filter->accel_q;
+
+    filter->depth += dt * filter->velocity;
+
+    p00 = filter->p00;
+    p01 = filter->p01;
+    p11 = filter->p11;
+
+    /* P = F P F^T + Q, with the continuous white-acceleration Q. */
+    filter->p00 = p00 + dt * (p01 + p01) + dt * dt * p11
+                  + q * dt * dt * dt / 3.0f;
+    filter->p01 = p01 + dt * p11 + q * dt * dt * 0.5f;
+    filter->p11 = p11 + q * dt;
+
+    if (filter->p00 < 1e-9f) {
+        filter->p00 = 1e-9f;
+    }
+    if (filter->p11 < 1e-9f) {
+        filter->p11 = 1e-9f;
+    }
+}
