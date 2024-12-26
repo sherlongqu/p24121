@@ -155,3 +155,22 @@ int depth_kalman_update(depth_kalman_t *filter, float measurement)
     filter->updates++;
     return 0;
 }
+
+float depth_kalman_innovation_sigma(const depth_kalman_t *filter)
+{
+    float s;
+
+    if (filter == NULL) {
+        return 0.0f;
+    }
+    s = filter->p00 + filter->meas_r;
+    if (!(s > 0.0f)) {
+        return 0.0f;
+    }
+    return sqrtf(s);
+}
+
+static float finite_or(float v, float fallback)
+{
+    return isfinite(v) ? v : fallback;
+}
