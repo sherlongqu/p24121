@@ -52,3 +52,41 @@ float median_filter_push(median_filter_t *filter, float value)
 
     return median_filter_median(filter);
 }
+
+float median_filter_median(const median_filter_t *filter)
+{
+    float sorted[MEDIAN_MAX_WINDOW];
+    uint8_t n;
+    uint8_t i;
+    uint8_t j;
+
+    if (filter == NULL || filter->count == 0) {
+        return 0.0f;
+    }
+
+    n = filter->count;
+    for (i = 0; i < n; ++i) {
+        sorted[i] = filter->buf[i];
+    }
+
+    /* Insertion sort: n <= 15, so this is cheaper than a general sort. */
+    for (i = 1; i < n; ++i) {
+        float key = sorted[i];
+        j = i;
+        while (j > 0 && sorted[j - 1] > key) {
+            sorted[j] = sorted[j - 1];
+            --j;
+        }
+        sorted[j] = key;
+    }
+
+    if ((n & 1u) != 0u) {
+        return sorted[n / 2u];
+    }
+    return 0.5f * (sorted[n / 2u - 1u] + sorted[n / 2u]);
+}
+
+uint8_t median_filter_count(const median_filter_t *filter)
+{
+    return filter == NULL ? 0 : filter->count;
+}
