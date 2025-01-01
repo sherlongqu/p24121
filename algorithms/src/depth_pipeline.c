@@ -62,3 +62,15 @@ void depth_pipeline_init(depth_pipeline_t *pipeline,
     pipeline->min_depth_m = 0.0f;
     pipeline->max_depth_m = 0.0f;
 }
+
+void depth_pipeline_reset(depth_pipeline_t *pipeline)
+{
+    depth_pipeline_config_t config;
+
+    if (pipeline == NULL) {
+        return;
+    }
+
+    config = pipeline->config;
+    depth_pipeline_init(pipeline, &config);
+}
