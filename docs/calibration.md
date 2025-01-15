@@ -120,3 +120,32 @@ The fitter stores up to 128 samples. More samples do not help if they are cluste
 at one depth: the pressure span is what identifies `c1`. Aim for at least five
 distinct depths spanning 80 % of the working range.
 
+## 5. Applying the calibration
+
+The payload stores the four coefficients in `config/calibration.json`:
+
+```json
+{
+  "t_ref_c": 20.0,
+  "c0": -0.012,
+  "c1": 0.10197,
+  "c2": 0.00042,
+  "c3": -0.0000031,
+  "rmse_m": 0.011,
+  "samples": 42
+}
+```
+
+`c1 = 1/(rho*g)` in kPa→m at the reference density; for fresh water at 20 °C this
+is about 0.1020 m/kPa. The fitted value should be within 2 % of this; a larger
+deviation indicates a sensor or reference problem.
+
+At runtime:
+
+1. Read both sensors back-to-back.
+2. Compute gauge pressure and `p_kpa`.
+3. Apply the polynomial.
+4. Clamp negative depth to zero only for display; keep the signed value in the
+   filter so surface waves do not bias the estimate upward.
+5. Feed the median and Kalman stages.
+
