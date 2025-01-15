@@ -79,3 +79,44 @@ unstable. The fitter checks the pivot magnitude; if `|pivot| < 1e-9` it drops th
 interaction term and refits the three-term model. A warning is emitted and the
 result is marked `interaction_disabled`.
 
+## 4. Data collection
+
+### 4.1 Reference depths
+
+Use one of:
+
+1. A surveyed vertical reference: a graduated lead line with a 1 kg weight, read to
+   ±1 cm by two operators; or
+2. A calibrated reference pressure logger co-located with the sonde; or
+3. A known-depth basin for the low end (0, 0.5, 1, 2 m).
+
+The reference must be measured at the pressure port, not at the water surface. For
+a tethered sonde, record the line length and tilt; the pressure port depth is the
+vertical distance, so use the surveyed depth, not the line counter.
+
+### 4.2 Procedure
+
+1. **Soak** the sonde in water for 15 minutes. Temperature equilibration matters
+   more than pressure equilibration.
+2. **Zero at the surface.** Hold the pressure port 1–2 cm below the surface, away
+   from the propeller wash. Record 30 s. Enter `ZERO_CALIBRATE` with the known
+   depth (0.01 m). This sets `c0` for the current air pressure; do not use this as
+   the final calibration.
+3. **Cast slowly.** Use at least 8 stations covering 0 to the maximum working depth,
+   with 3 repeats at each. Pause 10 s at each station so the filter settles.
+4. **Vary temperature.** If possible, take one cast in the morning and one in the
+   afternoon, or at two sites with a 3–5 °C difference. This identifies `c2` and
+   `c3`.
+5. **Record** `p_water`, `p_air`, `T`, reference depth and timestamp as CSV. The
+   ground station exports exactly these columns.
+6. **Fit** with `scripts/fit_calibration.py` and inspect residuals versus depth
+   and temperature.
+7. **Validate** on a held-out station not used in the fit. Target RMSE ≤ 0.02 m and
+   maximum error ≤ 0.04 m over 0–20 m.
+
+### 4.3 Number of samples
+
+The fitter stores up to 128 samples. More samples do not help if they are clustered
+at one depth: the pressure span is what identifies `c1`. Aim for at least five
+distinct depths spanning 80 % of the working range.
+
