@@ -149,3 +149,13 @@ At runtime:
    filter so surface waves do not bias the estimate upward.
 5. Feed the median and Kalman stages.
 
+## 6. Field checks
+
+| Check | Pass criterion | Action if failed |
+|---|---|---|
+| Surface zero, calm water | \|d\| < 0.03 m for 30 s | re-zero; inspect air port |
+| 1 m bucket | \|d - 1.00\| < 0.02 m | check membrane, fit low end |
+| 5 m reference | \|d - 5.00\| < 0.03 m | refit span |
+| Duplicate cast | difference < 0.02 m | check tether tilt, bottom type |
+| Temperature drift | < 0.01 m/°C after fit | add interaction term |
+
