@@ -159,3 +159,18 @@ At runtime:
 | Duplicate cast | difference < 0.02 m | check tether tilt, bottom type |
 | Temperature drift | < 0.01 m/°C after fit | add interaction term |
 
+## 7. Common problems
+
+**Depth reads high by a constant.** The air reference is lower than the true
+atmospheric pressure (blocked static port or tubing pinch). Clean the port and
+re-zero.
+
+**Depth oscillates at 0.3–0.8 Hz.** Wave-induced pressure at the sonde. Increase
+the median window to 7 and reduce the Kalman measurement noise; do not over-smooth
+the descent or bottom contact will be late.
+
+**Depth drifts after 10 minutes.** Water is entering the sonde or the membrane is
+deforming. Pressure-test the sonde to 0.5 bar and inspect the membrane.
+
+**Depth jumps by metres.** I2C read corruption. Check the CRC/compensation path and
+the cable shield; the median filter will reject isolated spikes but not a stream.
