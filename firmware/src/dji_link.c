@@ -63,3 +63,39 @@ void dji_state_init(dji_state_t *state)
     }
     memset(state, 0, sizeof(*state));
 }
+
+void dji_parser_init(dji_parser_t *parser)
+{
+    if (parser == NULL) {
+        return;
+    }
+    memset(parser, 0, sizeof(*parser));
+}
+
+size_t dji_encode_message(uint8_t message_id,
+                          const uint8_t *payload,
+                          uint8_t payload_length,
+                          uint8_t *output,
+                          size_t capacity)
+{
+    size_t length;
+
+    if (output == NULL || (payload == NULL && payload_length > 0)
+        || payload_length > DJI_MAX_PAYLOAD) {
+        return 0;
+    }
+    length = (size_t)payload_length + 5u;
+    if (capacity < length) {
+        return 0;
+    }
+
+    output[0] = 0x55;
+    output[1] = 0xAA;
+    output[2] = message_id;
+    output[3] = payload_length;
+    if (payload_length > 0) {
+        memcpy(&output[4], payload, payload_length);
+    }
+    output[4 + payload_length] = dji_crc8(&output[2], (size_t)payload_length + 2u);
+    return length;
+}
