@@ -28,3 +28,38 @@ static float get_f32(const uint8_t *p)
     memcpy(&v, &bits, sizeof(v));
     return v;
 }
+
+static int16_t get_i16(const uint8_t *p)
+{
+    return (int16_t)get_u16(p);
+}
+
+uint8_t dji_crc8(const uint8_t *data, size_t length)
+{
+    uint8_t crc = 0;
+    size_t i;
+    int bit;
+
+    if (data == NULL) {
+        return 0;
+    }
+    for (i = 0; i < length; ++i) {
+        crc ^= data[i];
+        for (bit = 0; bit < 8; ++bit) {
+            if ((crc & 0x80u) != 0u) {
+                crc = (uint8_t)((crc << 1) ^ 0x07u);
+            } else {
+                crc = (uint8_t)(crc << 1);
+            }
+        }
+    }
+    return crc;
+}
+
+void dji_state_init(dji_state_t *state)
+{
+    if (state == NULL) {
+        return;
+    }
+    memset(state, 0, sizeof(*state));
+}
