@@ -99,3 +99,58 @@ size_t dji_encode_message(uint8_t message_id,
     output[4 + payload_length] = dji_crc8(&output[2], (size_t)payload_length + 2u);
     return length;
 }
+
+static void apply_message(dji_state_t *state,
+                          uint8_t message_id,
+                          const uint8_t *payload,
+                          uint8_t length)
+{
+    switch (message_id) {
+    case DJI_MSG_ATTITUDE:
+        if (length == 6) {
+            state->roll_deg = get_i16(&payload[0]) * 0.01f;
+            state->pitch_deg = get_i16(&payload[2]) * 0.01f;
+            state->yaw_deg = get_i16(&payload[4]) * 0.01f;
+            state->valid = true;
+        }
+        break;
+    case DJI_MSG_ALTITUDE:
+        if (length == 4) {
+            state->altitude_m = get_f32(payload);
+            state->valid = true;
+        }
+        break;
+    case DJI_MSG_VELOCITY:
+        if (length == 12) {
+            state->velocity_ned_mps[0] = get_f32(&payload[0]);
+            state->velocity_ned_mps[1] = get_f32(&payload[4]);
+            state->velocity_ned_mps[2] = get_f32(&payload[8]);
+            state->valid = true;
+        }
+        break;
+    case DJI_MSG_FLIGHT_STATUS:
+        if (length == 1) {
+            state->flight_status = payload[0];
+            state->valid = true;
+        }
+        break;
+    case DJI_MSG_TIMESTAMP:
+        if (length == 8) {
+            state->timestamp_us = (uint64_t)get_u16(&payload[0])
+                                  | ((uint64_t)get_u16(&payload[2]) << 16)
+                                  | ((uint64_t)get_u16(&payload[4]) << 32)
+                                  | ((uint64_t)get_u16(&payload[6]) << 48);
+            state->valid = true;
+        }
+        break;
+    case DJI_MSG_GIMBAL:
+        if (length == 4) {
+            state->gimbal_pitch_deg = get_i16(&payload[0]) * 0.01f;
+            state->gimbal_roll_deg = get_i16(&payload[2]) * 0.01f;
+            state->valid = true;
+        }
+        break;
+    default:
+        break;
+    }
+}
