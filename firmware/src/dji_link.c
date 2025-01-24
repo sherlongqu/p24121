@@ -154,3 +154,85 @@ static void apply_message(dji_state_t *state,
         break;
     }
 }
+
+int dji_parser_feed(dji_parser_t *parser, uint8_t byte, dji_state_t *state)
+{
+    uint8_t payload_length;
+    uint8_t expected_crc;
+    uint8_t received_crc;
+
+    if (parser == NULL || state == NULL) {
+        return -1;
+    }
+
+    if (parser->length == 0 && byte != 0x55) {
+        return 0;
+    }
+    if (parser->length == 1 && byte != 0xAA) {
+        parser->length = 0;
+        parser->errors++;
+        return -1;
+    }
+    if (parser->length >= sizeof(parser->buffer)) {
+        parser->length = 0;
+        parser->errors++;
+        return -1;
+    }
+
+    parser->buffer[parser->length++] = byte;
+    if (parser->length < 4) {
+        return 0;
+    }
+
+    payload_length = parser->buffer[3];
+    if (payload_length > DJI_MAX_PAYLOAD) {
+        parser->length = 0;
+        parser->errors++;
+        return -1;
+    }
+    if (parser->length < (uint8_t)(payload_length + 5u)) {
+        return 0;
+    }
+
+    expected_crc = dji_crc8(&parser->buffer[2], (size_t)payload_length + 2u);
+    received_crc = parser->buffer[4 + payload_length];
+    if (expected_crc != received_crc) {
+        parser->length = 0;
+        parser->errors++;
+        return -1;
+    }
+
+    apply_message(state, parser->buffer[2], &parser->buffer[4], payload_length);
+    parser->length = 0;
+    parser->frames++;
+    return 1;
+}
+
+void dji_time_sync_init(dji_time_sync_t *sync)
+{
+    if (sync == NULL) {
+        return;
+    }
+    sync->offset_us = 0;
+    sync->best_rtt_us = UINT32_MAX;
+    sync->valid = false;
+}
+
+void dji_time_sync_update(dji_time_sync_t *sync,
+                          uint64_t local_us,
+                          uint64_t dji_us,
+                          uint32_t round_trip_us)
+{
+    int64_t offset;
+
+    if (sync == NULL) {
+        return;
+    }
+    if (sync->valid && round_trip_us > sync->best_rtt_us) {
+        return;
+    }
+    offset = (int64_t)dji_us - (int64_t)local_us;
+    sync->offset_us = offset;
+    sync->best_rtt_us = round_trip_us;
+    sync->valid = true;
+}
