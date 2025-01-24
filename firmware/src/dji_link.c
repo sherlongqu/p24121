@@ -236,3 +236,16 @@ void dji_time_sync_update(dji_time_sync_t *sync,
     sync->best_rtt_us = round_trip_us;
     sync->valid = true;
 }
+
+size_t dji_build_command(uint8_t command_id,
+                         float argument,
+                         uint8_t *payload,
+                         size_t capacity)
+{
+    if (payload == NULL || capacity < 5) {
+        return 0;
+    }
+    payload[0] = command_id;
+    put_f32(&payload[1], argument);
+    return 5;
+}
