@@ -133,3 +133,97 @@ int ms5837_init(ms5837_t *sensor,
 
     return 0;
 }
+
+int ms5837_read(ms5837_t *sensor)
+{
+    uint32_t d1;
+    uint32_t d2;
+    int64_t dt;
+    int64_t temp;
+    int64_t sens;
+    int64_t off;
+    int64_t ti = 0;
+    int64_t off_i = 0;
+    int64_t sens_i = 0;
+    int64_t pressure;
+    int64_t temp_delta;
+
+    if (sensor == NULL || sensor->transfer == NULL) {
+        return -1;
+    }
+    if (sensor->model == MS5837_MODEL_UNKNOWN
+        || sensor->model == MS5837_MODEL_AUTO) {
+        return -1;
+    }
+
+    if (send_command(sensor, MS5837_CMD_CONVERT_D1) != 0) {
+        return -2;
+    }
+    if (sensor->delay_ms != NULL) {
+        sensor->delay_ms(20);
+    }
+    if (read_adc(sensor, &d1) != 0) {
+        return -2;
+    }
+
+    if (send_command(sensor, MS5837_CMD_CONVERT_D2) != 0) {
+        return -2;
+    }
+    if (sensor->delay_ms != NULL) {
+        sensor->delay_ms(20);
+    }
+    if (read_adc(sensor, &d2) != 0) {
+        return -2;
+    }
+
+    dt = (int64_t)d2 - (int64_t)sensor->prom[5] * 256;
+
+    if (sensor->model == MS5837_MODEL_02BA) {
+        sens = (int64_t)sensor->prom[1] * 65536 + (int64_t)sensor->prom[3] * dt / 128;
+        off = (int64_t)sensor->prom[2] * 131072 + (int64_t)sensor->prom[4] * dt / 64;
+    } else {
+        sens = (int64_t)sensor->prom[1] * 32768 + (int64_t)sensor->prom[3] * dt / 256;
+        off = (int64_t)sensor->prom[2] * 65536 + (int64_t)sensor->prom[4] * dt / 128;
+    }
+
+    temp = 2000 + dt * (int64_t)sensor->prom[6] / 8388608;
+    temp_delta = temp - 2000;
+
+    if (sensor->model == MS5837_MODEL_02BA) {
+        if (temp < 2000) {
+            ti = 11 * dt * dt / 34359738368LL;
+            off_i = 31 * temp_delta * temp_delta / 8;
+            sens_i = 63 * temp_delta * temp_delta / 32;
+        }
+    } else {
+        if (temp < 2000) {
+            ti = 3 * dt * dt / 8589934592LL;
+            off_i = 3 * temp_delta * temp_delta / 2;
+            sens_i = 5 * temp_delta * temp_delta / 8;
+            if (temp < -1500) {
+                off_i += 7 * (temp + 1500) * (temp + 1500);
+                sens_i += 4 * (temp + 1500) * (temp + 1500);
+            }
+        } else {
+            ti = 2 * dt * dt / 137438953472LL;
+            off_i = temp_delta * temp_delta / 16;
+            sens_i = 0;
+        }
+    }
+
+    sens -= sens_i;
+    off -= off_i;
+
+    if (sensor->model == MS5837_MODEL_02BA) {
+        pressure = ((int64_t)d1 * sens / 2097152 - off) / 32768;
+        sensor->pressure_mbar = (float)pressure / 100.0f;
+    } else {
+        pressure = ((int64_t)d1 * sens / 2097152 - off) / 8192;
+        sensor->pressure_mbar = (float)pressure / 10.0f;
+    }
+
+    temp -= ti;
+    sensor->temperature_c = (float)temp / 100.0f;
+
+    return 0;
+}
