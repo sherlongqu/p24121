@@ -227,3 +227,17 @@ int ms5837_read(ms5837_t *sensor)
 
     return 0;
 }
+
+const char *ms5837_model_name(ms5837_model_t model)
+{
+    switch (model) {
+    case MS5837_MODEL_02BA:
+        return "MS5837-02BA";
+    case MS5837_MODEL_30BA:
+        return "MS5837-30BA";
+    case MS5837_MODEL_AUTO:
+        return "auto";
+    default:
+        return "unknown";
+    }
+}
