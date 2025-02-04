@@ -202,3 +202,102 @@ static int parse_date(const char *value, nmea_utc_t *utc)
     utc->year = (uint16_t)(utc->year >= 70 ? 1900 + utc->year : 2000 + utc->year);
     return 0;
 }
+
+int nmea_parse_gga(const char *sentence, nmea_fix_t *fix)
+{
+    char body[NMEA_MAX_BODY];
+    char field[32];
+    char lat[16];
+    char lat_hemi[4];
+    char lon[16];
+    char lon_hemi[4];
+    const char *cursor;
+    nmea_fix_t parsed;
+    int index = 0;
+    int quality = 0;
+    int satellites = 0;
+    double latitude = 0.0;
+    double longitude = 0.0;
+
+    if (sentence == NULL || fix == NULL || !nmea_checksum_valid(sentence)) {
+        return -1;
+    }
+    if (copy_body(sentence, body, sizeof(body)) != 0) {
+        return -1;
+    }
+
+    memset(&parsed, 0, sizeof(parsed));
+    memset(lat, 0, sizeof(lat));
+    memset(lat_hemi, 0, sizeof(lat_hemi));
+    memset(lon, 0, sizeof(lon));
+    memset(lon_hemi, 0, sizeof(lon_hemi));
+    cursor = body;
+
+    while (next_field(&cursor, field, sizeof(field)) == 0) {
+        switch (index) {
+        case 0:
+            if (strstr(field, "GGA") == NULL) {
+                return -1;
+            }
+            break;
+        case 1:
+            /* Time is optional for position fixes; not stored here. */
+            break;
+        case 2:
+            copy_text(lat, sizeof(lat), field);
+            break;
+        case 3:
+            copy_text(lat_hemi, sizeof(lat_hemi), field);
+            break;
+        case 4:
+            copy_text(lon, sizeof(lon), field);
+            break;
+        case 5:
+            copy_text(lon_hemi, sizeof(lon_hemi), field);
+            break;
+        case 6:
+            quality = atoi(field);
+            break;
+        case 7:
+            satellites = atoi(field);
+            break;
+        case 8:
+            parsed.hdop = (float)atof(field);
+            break;
+        case 9:
+            parsed.altitude_msl_m = (float)atof(field);
+            break;
+        case 11:
+            parsed.geoid_separation_m = (float)atof(field);
+            break;
+        default:
+            break;
+        }
+        index++;
+        if (*cursor == '\0') {
+            break;
+        }
+    }
+
+    if (index < 10) {
+        return -1;
+    }
+    if (quality > 0) {
+        if (parse_degrees(lat, lat_hemi, &latitude) != 0
+            || parse_degrees(lon, lon_hemi, &longitude) != 0) {
+            return -1;
+        }
+        if (latitude < -90.0 || latitude > 90.0 || longitude < -180.0
+            || longitude > 180.0) {
+            return -1;
+        }
+    }
+
+    parsed.latitude_deg = latitude;
+    parsed.longitude_deg = longitude;
+    parsed.fix_quality = (uint8_t)(quality < 0 ? 0 : quality);
+    parsed.satellites = (uint8_t)(satellites < 0 ? 0 : satellites);
+    parsed.valid = quality > 0;
+    *fix = parsed;
+    return 0;
+}
