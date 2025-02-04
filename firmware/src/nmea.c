@@ -122,3 +122,83 @@ static int next_field(const char **cursor, char *out, size_t capacity)
     *cursor = comma != NULL ? comma + 1 : start + length;
     return 0;
 }
+
+static int parse_degrees(const char *value, const char *hemisphere, double *result)
+{
+    char *end = NULL;
+    double raw;
+    double degrees;
+    double minutes;
+
+    if (value == NULL || value[0] == '\0' || result == NULL) {
+        return -1;
+    }
+
+    raw = strtod(value, &end);
+    if (end == value || !isfinite(raw) || raw < 0.0) {
+        return -1;
+    }
+
+    degrees = floor(raw / 100.0);
+    minutes = raw - degrees * 100.0;
+    if (minutes < 0.0 || minutes >= 60.0) {
+        return -1;
+    }
+
+    *result = degrees + minutes / 60.0;
+    if (hemisphere != NULL) {
+        if (hemisphere[0] == 'S' || hemisphere[0] == 'W') {
+            *result = -*result;
+        } else if (hemisphere[0] != 'N' && hemisphere[0] != 'E') {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int parse_utc(const char *value, nmea_utc_t *utc)
+{
+    double raw;
+    char *end = NULL;
+    int hours;
+    int minutes;
+    int seconds;
+
+    if (value == NULL || value[0] == '\0' || utc == NULL) {
+        return -1;
+    }
+    raw = strtod(value, &end);
+    if (end == value || !isfinite(raw) || raw < 0.0) {
+        return -1;
+    }
+    hours = (int)(raw / 10000.0);
+    minutes = (int)((raw - hours * 10000.0) / 100.0);
+    seconds = (int)(raw - hours * 10000.0 - minutes * 100.0);
+    if (hours > 23 || minutes > 59 || seconds > 60) {
+        return -1;
+    }
+    utc->hour = (uint8_t)hours;
+    utc->minute = (uint8_t)minutes;
+    utc->second = (uint8_t)seconds;
+    utc->valid = true;
+    return 0;
+}
+
+static int parse_date(const char *value, nmea_utc_t *utc)
+{
+    char *end = NULL;
+    long raw;
+
+    if (value == NULL || value[0] == '\0' || utc == NULL) {
+        return -1;
+    }
+    raw = strtol(value, &end, 10);
+    if (end == value || raw < 0) {
+        return -1;
+    }
+    utc->day = (uint8_t)(raw / 10000);
+    utc->month = (uint8_t)((raw / 100) % 100);
+    utc->year = (uint16_t)(raw % 100);
+    utc->year = (uint16_t)(utc->year >= 70 ? 1900 + utc->year : 2000 + utc->year);
+    return 0;
+}
