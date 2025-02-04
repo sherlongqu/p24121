@@ -301,3 +301,92 @@ int nmea_parse_gga(const char *sentence, nmea_fix_t *fix)
     *fix = parsed;
     return 0;
 }
+
+int nmea_parse_rmc(const char *sentence, nmea_rmc_t *rmc)
+{
+    char body[NMEA_MAX_BODY];
+    char field[32];
+    char lat[16];
+    char lat_hemi[4];
+    char lon[16];
+    char lon_hemi[4];
+    const char *cursor;
+    nmea_rmc_t parsed;
+    int index = 0;
+    bool status_ok = false;
+
+    if (sentence == NULL || rmc == NULL || !nmea_checksum_valid(sentence)) {
+        return -1;
+    }
+    if (copy_body(sentence, body, sizeof(body)) != 0) {
+        return -1;
+    }
+
+    memset(&parsed, 0, sizeof(parsed));
+    memset(lat, 0, sizeof(lat));
+    memset(lat_hemi, 0, sizeof(lat_hemi));
+    memset(lon, 0, sizeof(lon));
+    memset(lon_hemi, 0, sizeof(lon_hemi));
+    cursor = body;
+
+    while (next_field(&cursor, field, sizeof(field)) == 0) {
+        switch (index) {
+        case 0:
+            if (strstr(field, "RMC") == NULL) {
+                return -1;
+            }
+            break;
+        case 1:
+            if (parse_utc(field, &parsed.utc) != 0 && field[0] != '\0') {
+                return -1;
+            }
+            break;
+        case 2:
+            status_ok = field[0] == 'A';
+            break;
+        case 3:
+            copy_text(lat, sizeof(lat), field);
+            break;
+        case 4:
+            copy_text(lat_hemi, sizeof(lat_hemi), field);
+            break;
+        case 5:
+            copy_text(lon, sizeof(lon), field);
+            break;
+        case 6:
+            copy_text(lon_hemi, sizeof(lon_hemi), field);
+            break;
+        case 7:
+            parsed.speed_knots = (float)atof(field);
+            break;
+        case 8:
+            parsed.course_deg = (float)atof(field);
+            break;
+        case 9:
+            if (parse_date(field, &parsed.utc) != 0) {
+                return -1;
+            }
+            break;
+        default:
+            break;
+        }
+        index++;
+        if (*cursor == '\0') {
+            break;
+        }
+    }
+
+    if (index < 10) {
+        return -1;
+    }
+    if (status_ok) {
+        if (parse_degrees(lat, lat_hemi, &parsed.latitude_deg) != 0
+            || parse_degrees(lon, lon_hemi, &parsed.longitude_deg) != 0) {
+            return -1;
+        }
+        parsed.utc.valid = true;
+    }
+    parsed.valid = status_ok;
+    *rmc = parsed;
+    return 0;
+}
