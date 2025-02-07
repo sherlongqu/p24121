@@ -225,3 +225,87 @@ size_t tel_frame_encode(const tel_frame_t *frame, uint8_t *output, size_t capaci
     output[encoded] = 0x00;
     return encoded + 1;
 }
+
+int tel_frame_decode(const uint8_t *input, size_t length, tel_frame_t *frame)
+{
+    uint8_t raw[TEL_MAX_FRAME];
+    int raw_length;
+    uint16_t payload_length;
+    uint16_t expected_crc;
+    uint16_t received_crc;
+
+    if (input == NULL || frame == NULL || length == 0) {
+        return -1;
+    }
+
+    raw_length = tel_cobs_decode(input, length, raw, sizeof(raw));
+    if (raw_length < 0) {
+        return -1;
+    }
+    if ((size_t)raw_length < TEL_HEADER_SIZE + TEL_CRC_SIZE) {
+        return -1;
+    }
+    if (raw[0] != TEL_MAGIC_0 || raw[1] != TEL_MAGIC_1 || raw[2] != TEL_VERSION) {
+        return -1;
+    }
+
+    payload_length = get_u16(&raw[7]);
+    if (payload_length > TEL_MAX_PAYLOAD) {
+        return -1;
+    }
+    if ((size_t)raw_length != (size_t)TEL_HEADER_SIZE + (size_t)payload_length + (size_t)TEL_CRC_SIZE) {
+        return -1;
+    }
+
+    received_crc = get_u16(&raw[TEL_HEADER_SIZE + payload_length]);
+    expected_crc = tel_crc16(raw, TEL_HEADER_SIZE + payload_length);
+    if (received_crc != expected_crc) {
+        return -1;
+    }
+
+    frame->type = raw[3];
+    frame->flags = raw[4];
+    frame->seq = get_u16(&raw[5]);
+    frame->payload_len = payload_length;
+    if (payload_length > 0) {
+        memcpy(frame->payload, &raw[TEL_HEADER_SIZE], payload_length);
+    }
+    return 0;
+}
+
+void tel_stream_init(tel_stream_t *stream)
+{
+    if (stream == NULL) {
+        return;
+    }
+    memset(stream, 0, sizeof(*stream));
+}
+
+int tel_stream_feed(tel_stream_t *stream, uint8_t byte, tel_frame_t *frame)
+{
+    if (stream == NULL) {
+        return -1;
+    }
+
+    if (byte == 0x00u) {
+        if (stream->length == 0) {
+            return 0;
+        }
+        if (tel_frame_decode(stream->buffer, stream->length, frame) == 0) {
+            stream->length = 0;
+            stream->frames++;
+            return 1;
+        }
+        stream->length = 0;
+        stream->errors++;
+        return -1;
+    }
+
+    if (stream->length >= sizeof(stream->buffer)) {
+        stream->length = 0;
+        stream->errors++;
+        return -1;
+    }
+    stream->buffer[stream->length++] = byte;
+    return 0;
+}
