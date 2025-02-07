@@ -151,3 +151,77 @@ size_t tel_cobs_encode(const uint8_t *input,
     output[code_index] = code;
     return write_index;
 }
+
+int tel_cobs_decode(const uint8_t *input,
+                    size_t length,
+                    uint8_t *output,
+                    size_t capacity)
+{
+    size_t read_index = 0;
+    size_t write_index = 0;
+    uint8_t code;
+    uint8_t i;
+
+    if ((input == NULL && length > 0) || output == NULL) {
+        return -1;
+    }
+
+    while (read_index < length) {
+        code = input[read_index++];
+        if (code == 0) {
+            return -1;
+        }
+        for (i = 1; i < code; ++i) {
+            if (read_index >= length || write_index >= capacity) {
+                return -1;
+            }
+            output[write_index++] = input[read_index++];
+        }
+        if (code < 0xFFu && read_index < length) {
+            if (write_index >= capacity) {
+                return -1;
+            }
+            output[write_index++] = 0;
+        }
+    }
+
+    return (int)write_index;
+}
+
+size_t tel_frame_encode(const tel_frame_t *frame, uint8_t *output, size_t capacity)
+{
+    uint8_t raw[TEL_MAX_FRAME];
+    size_t raw_length;
+    size_t encoded;
+    uint16_t crc;
+
+    if (frame == NULL || output == NULL || frame->payload_len > TEL_MAX_PAYLOAD) {
+        return 0;
+    }
+
+    raw[0] = TEL_MAGIC_0;
+    raw[1] = TEL_MAGIC_1;
+    raw[2] = TEL_VERSION;
+    raw[3] = frame->type;
+    raw[4] = frame->flags;
+    put_u16(&raw[5], frame->seq);
+    put_u16(&raw[7], frame->payload_len);
+    if (frame->payload_len > 0) {
+        memcpy(&raw[TEL_HEADER_SIZE], frame->payload, frame->payload_len);
+    }
+
+    raw_length = TEL_HEADER_SIZE + frame->payload_len;
+    crc = tel_crc16(raw, raw_length);
+    put_u16(&raw[raw_length], crc);
+    raw_length += TEL_CRC_SIZE;
+
+    if (capacity < 2) {
+        return 0;
+    }
+    encoded = tel_cobs_encode(raw, raw_length, output, capacity - 1);
+    if (encoded == 0) {
+        return 0;
+    }
+    output[encoded] = 0x00;
+    return encoded + 1;
+}
