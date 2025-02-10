@@ -350,3 +350,53 @@ size_t tel_pack_depth(const tel_depth_t *msg, uint8_t *buffer, size_t capacity)
     put_u16(&buffer[32], msg->flags);
     return DEPTH_PAYLOAD_SIZE;
 }
+
+size_t tel_pack_gnss(const tel_gnss_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < GNSS_PAYLOAD_SIZE) {
+        return 0;
+    }
+    put_u64(&buffer[0], msg->timestamp_us);
+    put_f64(&buffer[8], msg->latitude_deg);
+    put_f64(&buffer[16], msg->longitude_deg);
+    put_f32(&buffer[24], msg->altitude_msl_m);
+    put_f32(&buffer[28], msg->horizontal_accuracy_m);
+    put_f32(&buffer[32], msg->vertical_accuracy_m);
+    buffer[36] = msg->fix_type;
+    buffer[37] = msg->satellites;
+    put_u16(&buffer[38], 0);
+    return GNSS_PAYLOAD_SIZE;
+}
+
+size_t tel_pack_status(const tel_status_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < STATUS_PAYLOAD_SIZE) {
+        return 0;
+    }
+    put_u32(&buffer[0], msg->uptime_ms);
+    buffer[4] = msg->mission_state;
+    put_u16(&buffer[5], msg->battery_mv);
+    buffer[7] = (uint8_t)msg->rssi_dbm;
+    buffer[8] = (uint8_t)msg->cpu_temp_c;
+    put_u32(&buffer[9], msg->samples);
+    put_u32(&buffer[13], msg->rejected);
+    put_f32(&buffer[17], msg->winch_line_m);
+    put_u32(&buffer[21], msg->error_flags);
+    buffer[25] = 0;
+    buffer[26] = 0;
+    buffer[27] = 0;
+    return STATUS_PAYLOAD_SIZE;
+}
+
+size_t tel_pack_event(const tel_event_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < EVENT_PAYLOAD_SIZE) {
+        return 0;
+    }
+    put_u64(&buffer[0], msg->timestamp_us);
+    put_u16(&buffer[8], msg->code);
+    buffer[10] = msg->severity;
+    buffer[11] = 0;
+    put_f32(&buffer[12], msg->argument);
+    return EVENT_PAYLOAD_SIZE;
+}
