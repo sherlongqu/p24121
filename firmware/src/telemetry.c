@@ -309,3 +309,44 @@ int tel_stream_feed(tel_stream_t *stream, uint8_t byte, tel_frame_t *frame)
     stream->buffer[stream->length++] = byte;
     return 0;
 }
+
+size_t tel_pack_hello(const tel_hello_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < 12) {
+        return 0;
+    }
+    put_u16(&buffer[0], msg->version);
+    put_u16(&buffer[2], msg->build);
+    put_u32(&buffer[4], msg->device_id);
+    put_u32(&buffer[8], msg->capabilities);
+    return 12;
+}
+
+size_t tel_pack_heartbeat(const tel_heartbeat_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < 9) {
+        return 0;
+    }
+    put_u32(&buffer[0], msg->uptime_ms);
+    buffer[4] = msg->mission_state;
+    put_u16(&buffer[5], msg->battery_mv);
+    buffer[7] = (uint8_t)msg->rssi_dbm;
+    buffer[8] = 0;
+    return 9;
+}
+
+size_t tel_pack_depth(const tel_depth_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < DEPTH_PAYLOAD_SIZE) {
+        return 0;
+    }
+    put_u64(&buffer[0], msg->timestamp_us);
+    put_f32(&buffer[8], msg->depth_m);
+    put_f32(&buffer[12], msg->raw_depth_m);
+    put_f32(&buffer[16], msg->pressure_mbar);
+    put_f32(&buffer[20], msg->air_pressure_mbar);
+    put_f32(&buffer[24], msg->water_temp_c);
+    put_f32(&buffer[28], msg->quality);
+    put_u16(&buffer[32], msg->flags);
+    return DEPTH_PAYLOAD_SIZE;
+}
