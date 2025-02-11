@@ -469,3 +469,52 @@ int tel_unpack_heartbeat(const uint8_t *buffer, size_t length, tel_heartbeat_t *
     msg->rssi_dbm = (int8_t)buffer[7];
     return 0;
 }
+
+int tel_unpack_depth(const uint8_t *buffer, size_t length, tel_depth_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != DEPTH_PAYLOAD_SIZE) {
+        return -1;
+    }
+    msg->timestamp_us = get_u64(&buffer[0]);
+    msg->depth_m = get_f32(&buffer[8]);
+    msg->raw_depth_m = get_f32(&buffer[12]);
+    msg->pressure_mbar = get_f32(&buffer[16]);
+    msg->air_pressure_mbar = get_f32(&buffer[20]);
+    msg->water_temp_c = get_f32(&buffer[24]);
+    msg->quality = get_f32(&buffer[28]);
+    msg->flags = get_u16(&buffer[32]);
+    return 0;
+}
+
+int tel_unpack_gnss(const uint8_t *buffer, size_t length, tel_gnss_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != GNSS_PAYLOAD_SIZE) {
+        return -1;
+    }
+    msg->timestamp_us = get_u64(&buffer[0]);
+    msg->latitude_deg = get_f64(&buffer[8]);
+    msg->longitude_deg = get_f64(&buffer[16]);
+    msg->altitude_msl_m = get_f32(&buffer[24]);
+    msg->horizontal_accuracy_m = get_f32(&buffer[28]);
+    msg->vertical_accuracy_m = get_f32(&buffer[32]);
+    msg->fix_type = buffer[36];
+    msg->satellites = buffer[37];
+    return 0;
+}
+
+int tel_unpack_status(const uint8_t *buffer, size_t length, tel_status_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != STATUS_PAYLOAD_SIZE) {
+        return -1;
+    }
+    msg->uptime_ms = get_u32(&buffer[0]);
+    msg->mission_state = buffer[4];
+    msg->battery_mv = get_u16(&buffer[5]);
+    msg->rssi_dbm = (int8_t)buffer[7];
+    msg->cpu_temp_c = (int8_t)buffer[8];
+    msg->samples = get_u32(&buffer[9]);
+    msg->rejected = get_u32(&buffer[13]);
+    msg->winch_line_m = get_f32(&buffer[17]);
+    msg->error_flags = get_u32(&buffer[21]);
+    return 0;
+}
