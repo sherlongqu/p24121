@@ -433,3 +433,39 @@ size_t tel_pack_config(const tel_config_t *msg, uint8_t *buffer, size_t capacity
     put_f32(&buffer[2], msg->value);
     return 6;
 }
+
+size_t tel_pack_config_ack(const tel_config_ack_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < 8) {
+        return 0;
+    }
+    buffer[0] = msg->key;
+    buffer[1] = msg->result;
+    put_u16(&buffer[2], 0);
+    put_f32(&buffer[4], msg->value);
+    return 8;
+}
+
+int tel_unpack_hello(const uint8_t *buffer, size_t length, tel_hello_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != 12) {
+        return -1;
+    }
+    msg->version = get_u16(&buffer[0]);
+    msg->build = get_u16(&buffer[2]);
+    msg->device_id = get_u32(&buffer[4]);
+    msg->capabilities = get_u32(&buffer[8]);
+    return 0;
+}
+
+int tel_unpack_heartbeat(const uint8_t *buffer, size_t length, tel_heartbeat_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != 9) {
+        return -1;
+    }
+    msg->uptime_ms = get_u32(&buffer[0]);
+    msg->mission_state = buffer[4];
+    msg->battery_mv = get_u16(&buffer[5]);
+    msg->rssi_dbm = (int8_t)buffer[7];
+    return 0;
+}
