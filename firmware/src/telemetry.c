@@ -400,3 +400,36 @@ size_t tel_pack_event(const tel_event_t *msg, uint8_t *buffer, size_t capacity)
     put_f32(&buffer[12], msg->argument);
     return EVENT_PAYLOAD_SIZE;
 }
+
+size_t tel_pack_command(const tel_command_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < 9) {
+        return 0;
+    }
+    buffer[0] = msg->command_id;
+    put_f32(&buffer[1], msg->arg0);
+    put_f32(&buffer[5], msg->arg1);
+    return 9;
+}
+
+size_t tel_pack_ack(const tel_ack_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < 4) {
+        return 0;
+    }
+    put_u16(&buffer[0], msg->acked_seq);
+    buffer[2] = msg->result;
+    buffer[3] = 0;
+    return 4;
+}
+
+size_t tel_pack_config(const tel_config_t *msg, uint8_t *buffer, size_t capacity)
+{
+    if (msg == NULL || buffer == NULL || capacity < 6) {
+        return 0;
+    }
+    buffer[0] = msg->key;
+    buffer[1] = 0;
+    put_f32(&buffer[2], msg->value);
+    return 6;
+}
