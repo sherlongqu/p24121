@@ -518,3 +518,36 @@ int tel_unpack_status(const uint8_t *buffer, size_t length, tel_status_t *msg)
     msg->error_flags = get_u32(&buffer[21]);
     return 0;
 }
+
+int tel_unpack_event(const uint8_t *buffer, size_t length, tel_event_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != EVENT_PAYLOAD_SIZE) {
+        return -1;
+    }
+    msg->timestamp_us = get_u64(&buffer[0]);
+    msg->code = get_u16(&buffer[8]);
+    msg->severity = buffer[10];
+    msg->argument = get_f32(&buffer[12]);
+    return 0;
+}
+
+int tel_unpack_command(const uint8_t *buffer, size_t length, tel_command_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != 9) {
+        return -1;
+    }
+    msg->command_id = buffer[0];
+    msg->arg0 = get_f32(&buffer[1]);
+    msg->arg1 = get_f32(&buffer[5]);
+    return 0;
+}
+
+int tel_unpack_ack(const uint8_t *buffer, size_t length, tel_ack_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != 4) {
+        return -1;
+    }
+    msg->acked_seq = get_u16(&buffer[0]);
+    msg->result = buffer[2];
+    return 0;
+}
