@@ -551,3 +551,24 @@ int tel_unpack_ack(const uint8_t *buffer, size_t length, tel_ack_t *msg)
     msg->result = buffer[2];
     return 0;
 }
+
+int tel_unpack_config(const uint8_t *buffer, size_t length, tel_config_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != 6) {
+        return -1;
+    }
+    msg->key = buffer[0];
+    msg->value = get_f32(&buffer[2]);
+    return 0;
+}
+
+int tel_unpack_config_ack(const uint8_t *buffer, size_t length, tel_config_ack_t *msg)
+{
+    if (buffer == NULL || msg == NULL || length != 8) {
+        return -1;
+    }
+    msg->key = buffer[0];
+    msg->result = buffer[1];
+    msg->value = get_f32(&buffer[4]);
+    return 0;
+}
