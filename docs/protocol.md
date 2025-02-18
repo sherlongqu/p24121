@@ -186,3 +186,73 @@ executes at most once per sequence number and always answers:
 bytes. Corrections are not retransmitted by AeroLink; the ground station repeats
 the current fragment set every 5 s. The payload forwards fragments to the F9P UART.
 
+## 5. Enumerations
+
+### Depth flags
+
+| Bit | Name |
+|---:|---|
+| 0 | `STABLE` |
+| 1 | `CALIBRATED` |
+| 2 | `SENSOR_FAULT` |
+| 3 | `OUTLIER_REJECTED` |
+| 4 | `SIMULATED` |
+
+### GNSS fix type
+
+| Value | Meaning |
+|---:|---|
+| 0 | no fix |
+| 1 | GPS / 3D |
+| 2 | differential GPS |
+| 3 | PPS / precise |
+| 4 | RTK fixed |
+| 5 | RTK float |
+
+### Mission state
+
+| Value | Name |
+|---:|---|
+| 0 | IDLE |
+| 1 | ARMED |
+| 2 | DEPLOYING |
+| 3 | SETTLING |
+| 4 | MEASURING |
+| 5 | RETRACTING |
+| 6 | COMPLETE |
+| 7 | FAULT |
+| 8 | CALIBRATING |
+
+### Error flags
+
+| Bit | Name |
+|---:|---|
+| 0 | water sensor |
+| 1 | air sensor |
+| 2 | winch stall |
+| 3 | winch encoder |
+| 4 | RTK degraded |
+| 5 | radio |
+| 6 | low battery |
+| 7 | watchdog |
+| 8 | calibration invalid |
+
+### Event codes
+
+| Code | Name | Severity |
+|---:|---|---|
+| 1 | mission started | info |
+| 2 | deploy started | info |
+| 3 | bottom reached | info |
+| 4 | depth stable | info |
+| 5 | measurement complete | info |
+| 6 | retract started | info |
+| 7 | mission complete | info |
+| 8 | mission aborted | warning |
+| 9 | winch stall | error |
+| 10 | timeout | error |
+| 11 | low battery | error |
+| 12 | sensor fault | error |
+| 13 | zero calibration done | info |
+| 14 | link restored | info |
+
