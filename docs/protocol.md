@@ -54,3 +54,135 @@ After COBS decoding:
 | 3 | `SIMULATED` | Originated by the payload simulator |
 | 4–7 | reserved | zero |
 
+## 4. Message types
+
+| Type | Name | Direction | Payload |
+|---:|---|---|---:|
+| `0x01` | HELLO | payload → GS | 12 |
+| `0x02` | HEARTBEAT | payload → GS | 9 |
+| `0x03` | DEPTH | payload → GS | 34 |
+| `0x04` | GNSS | payload → GS | 40 |
+| `0x05` | STATUS | payload → GS | 28 |
+| `0x06` | EVENT | payload → GS | 16 |
+| `0x10` | COMMAND | GS → payload | 9 |
+| `0x11` | ACK | both | 4 |
+| `0x12` | CONFIG | both | 6 |
+| `0x13` | CONFIG_ACK | both | 8 |
+| `0x20` | LOG | payload → GS | 8…512 |
+| `0x21` | RTCM | GS → payload | 6…512 |
+
+### 4.1 HELLO (0x01)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u16 | firmware version, `major<<8 | minor` |
+| 2 | u16 | build number |
+| 4 | u32 | device id (chip serial hash) |
+| 8 | u32 | capability bits: bit0 pressure, bit1 RTK, bit2 winch, bit3 DJI, bit4 RTCM |
+
+### 4.2 HEARTBEAT (0x02)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u32 | uptime, ms |
+| 4 | u8 | mission state (§6) |
+| 5 | u16 | battery, mV |
+| 7 | i8 | radio RSSI, dBm |
+| 8 | u8 | reserved |
+
+### 4.3 DEPTH (0x03)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u64 | UTC timestamp, µs since Unix epoch |
+| 8 | f32 | filtered depth, m |
+| 12 | f32 | raw calibrated depth before filtering, m |
+| 16 | f32 | water absolute pressure, mbar |
+| 20 | f32 | air reference pressure, mbar |
+| 24 | f32 | water temperature, °C |
+| 28 | f32 | quality, 0…1 |
+| 32 | u16 | depth flags (§5) |
+
+### 4.4 GNSS (0x04)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u64 | UTC timestamp, µs |
+| 8 | f64 | latitude, degrees (WGS-84) |
+| 16 | f64 | longitude, degrees |
+| 24 | f32 | altitude above MSL, m |
+| 28 | f32 | horizontal accuracy, m (1σ) |
+| 32 | f32 | vertical accuracy, m (1σ) |
+| 36 | u8 | fix type (§5) |
+| 37 | u8 | satellites used |
+| 38 | u16 | reserved |
+
+### 4.5 STATUS (0x05)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u32 | uptime, ms |
+| 4 | u8 | mission state |
+| 5 | u16 | battery, mV |
+| 7 | i8 | RSSI, dBm |
+| 8 | i8 | CPU temperature, °C |
+| 9 | u32 | accepted depth samples |
+| 13 | u32 | rejected samples |
+| 17 | f32 | winch line out, m |
+| 21 | u32 | error flags (§5) |
+| 25 | u8[3] | reserved |
+
+### 4.6 EVENT (0x06)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u64 | UTC timestamp, µs |
+| 8 | u16 | event code (§6) |
+| 10 | u8 | severity: 0 info, 1 warning, 2 error |
+| 11 | u8 | reserved |
+| 12 | f32 | event argument (e.g. depth, line length, error detail) |
+
+### 4.7 COMMAND (0x10)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u8 | command id (§6) |
+| 1 | f32 | argument 0 |
+| 5 | f32 | argument 1 |
+
+Commands set `ACK_REQUIRED` and carry a fresh sequence number. The receiver
+executes at most once per sequence number and always answers:
+
+### 4.8 ACK (0x11)
+
+| Offset | Type | Field |
+|---:|---|---|
+| 0 | u16 | acknowledged sequence |
+| 2 | u8 | result (0 ok, 1 unknown command, 2 invalid argument, 3 busy, 4 hardware fault) |
+| 3 | u8 | reserved |
+
+### 4.9 CONFIG (0x12) / CONFIG_ACK (0x13)
+
+`CONFIG`: `u8 key`, `u8 reserved`, `f32 value`.
+`CONFIG_ACK`: `u8 key`, `u8 result`, `u16 reserved`, `f32 value`.
+
+| Key | Name | Unit | Range |
+|---:|---|---|---|
+| 1 | salinity | ppt | 0–40 |
+| 2 | target line | m | 0.5–29.5 |
+| 3 | measure time | s | 1–60 |
+| 4 | settle time | s | 1–30 |
+| 5 | stability threshold | m | 0.005–0.2 |
+| 6 | low battery warning | mV | 18000–26000 |
+
+### 4.10 LOG (0x20)
+
+`u16 chunk_id`, `u16 total_size`, `u16 offset`, `u8 length`, `u8 reserved`, then
+`length` bytes. Logs are best-effort and may be interleaved with telemetry.
+
+### 4.11 RTCM (0x21)
+
+`u16 fragment index`, `u16 fragment count`, `u8 length`, `u8 reserved`, then RTCM3
+bytes. Corrections are not retransmitted by AeroLink; the ground station repeats
+the current fragment set every 5 s. The payload forwards fragments to the F9P UART.
+
