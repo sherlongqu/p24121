@@ -44,3 +44,13 @@ After COBS decoding:
 - Unknown types with a valid CRC are counted and ignored (forward compatibility).
 - Reserved fields must be transmitted as zero and ignored on reception.
 
+## 3. Flags
+
+| Bit | Name | Meaning |
+|---:|---|---|
+| 0 | `ACK_REQUIRED` | Receiver must answer with an `ACK` frame |
+| 1 | `RETRANSMIT` | This is a retry of an earlier frame |
+| 2 | `PRIORITY` | May bypass the telemetry queue (commands, events) |
+| 3 | `SIMULATED` | Originated by the payload simulator |
+| 4–7 | reserved | zero |
+
