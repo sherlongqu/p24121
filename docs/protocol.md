@@ -277,3 +277,37 @@ the current fragment set every 5 s. The payload forwards fragments to the F9P UA
 controlled retract. `CLEAR_FAULT` is only accepted from `FAULT` or `COMPLETE` and
 returns the FSM to `IDLE`.
 
+## 7. Reliability
+
+### Sequence numbers
+
+Each sender keeps a 16-bit counter **per message type**. Telemetry receivers
+compute packet loss from gaps. A gap does not trigger retransmission: stale depth
+samples are worthless. Commands are different.
+
+### Command execution
+
+1. Ground station sends `COMMAND` with `ACK_REQUIRED`, sequence `s`.
+2. Payload checks `(source, type, s)` against the last accepted command. If it is a
+   duplicate, the payload re-sends the previous ACK without re-executing.
+3. Payload validates arguments, executes, and sends `ACK` with the result.
+4. On timeout (250 ms) the ground station retransmits with the same sequence and
+   `RETRANSMIT`; three retries, then the UI reports failure.
+5. A command that arrives while the FSM is busy returns result 3 (`BUSY`) unless it
+   is `STOP`, `ABORT` or `REQUEST_STATUS`.
+
+The duplicate cache is one entry deep because only one command may be in flight.
+This is sufficient for a single-operator link and avoids unbounded state.
+
+### Link monitoring
+
+The ground station considers the link down after 3 s without any valid frame. The
+payload does the same using GS heartbeats/ACKs. On loss the payload completes the
+current cast autonomously and retracts.
+
+### COBS
+
+Canonical COBS with a maximum overhead of `ceil(n/254)`. The encoder emits no zero
+bytes. The decoder rejects a block that ends without a zero byte, a code byte of
+zero, or output that would exceed the caller's buffer.
+
