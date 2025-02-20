@@ -256,3 +256,24 @@ the current fragment set every 5 s. The payload forwards fragments to the F9P UA
 | 13 | zero calibration done | info |
 | 14 | link restored | info |
 
+## 6. Commands
+
+| ID | Name | arg0 | arg1 |
+|---:|---|---|---|
+| 1 | START_MISSION | target line, m (0 = configured) | measure time, s (0 = configured) |
+| 2 | STOP_MISSION | – | – |
+| 3 | DEPLOY | target line, m | – |
+| 4 | RETRACT | – | – |
+| 5 | ZERO_CALIBRATE | known depth, m (usually 0) | – |
+| 6 | SET_SALINITY | ppt | – |
+| 7 | REQUEST_STATUS | – | – |
+| 8 | ABORT | – | – |
+| 9 | CLEAR_FAULT | – | – |
+| 10 | SET_TARGET_LINE | m | – |
+| 11 | SET_MEASURE_TIME | s | – |
+| 12 | SET_SETTLE_TIME | s | – |
+
+`ABORT` stops the winch immediately and latches `FAULT`; `STOP` performs a
+controlled retract. `CLEAR_FAULT` is only accepted from `FAULT` or `COMPLETE` and
+returns the FSM to `IDLE`.
+
