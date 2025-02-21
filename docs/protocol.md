@@ -311,3 +311,20 @@ Canonical COBS with a maximum overhead of `ceil(n/254)`. The encoder emits no ze
 bytes. The decoder rejects a block that ends without a zero byte, a code byte of
 zero, or output that would exceed the caller's buffer.
 
+## 8. Throughput
+
+At 62.5 kbps GFSK the useful payload rate is approximately 6.2 kB/s after
+preamble, sync, CRC and radio turnaround. Nominal telemetry:
+
+| Message | Raw frame | Rate | Bandwidth |
+|---|---:|---:|---:|
+| DEPTH | 45 B | 5 Hz | 225 B/s |
+| GNSS | 51 B | 1 Hz | 51 B/s |
+| STATUS | 39 B | 1 Hz | 39 B/s |
+| HEARTBEAT | 20 B | 1 Hz | 20 B/s |
+| Events/ACKs | ~20 B | < 0.2 Hz | ~4 B/s |
+| **Total** | | | **~340 B/s (5.5 %)** |
+
+The remaining airtime is available for RTCM corrections (typically 2–4 kB/s at
+1 Hz) and retries.
+
