@@ -40,3 +40,54 @@ static void enter_fault(mission_t *mission,
     enter_state(mission, MISSION_FAULT, now_us);
     emit_event(mission, code, severity, argument);
 }
+
+static float elapsed_s(const mission_t *mission, uint64_t now_us)
+{
+    if (now_us <= mission->state_enter_us) {
+        return 0.0f;
+    }
+    return (float)(now_us - mission->state_enter_us) / 1000000.0f;
+}
+
+void mission_init(mission_t *mission)
+{
+    if (mission == NULL) {
+        return;
+    }
+    memset(mission, 0, sizeof(*mission));
+    mission->state = MISSION_IDLE;
+    mission->target_line_m = 12.0f;
+    mission->settle_time_s = 2.0f;
+    mission->measure_time_s = 5.0f;
+    mission->deploy_timeout_s = 60.0f;
+    mission->settle_timeout_s = 20.0f;
+    mission->retract_timeout_s = 60.0f;
+    mission->low_battery_mv = 21000;
+}
+
+int mission_start(mission_t *mission,
+                  float target_line_m,
+                  float measure_time_s,
+                  uint64_t now_us)
+{
+    if (mission == NULL) {
+        return -1;
+    }
+    if (mission->state != MISSION_IDLE && mission->state != MISSION_COMPLETE) {
+        return -1;
+    }
+
+    if (isfinite(target_line_m) && target_line_m >= 0.2f) {
+        mission->target_line_m = target_line_m;
+    }
+    if (isfinite(measure_time_s) && measure_time_s >= 1.0f) {
+        mission->measure_time_s = measure_time_s;
+    }
+
+    mission->fault_code = 0;
+    mission->mission_start_us = now_us;
+    enter_state(mission, MISSION_DEPLOYING, now_us);
+    emit_event(mission, 1, 0, mission->target_line_m);
+    emit_event(mission, 2, 0, mission->target_line_m);
+    return 0;
+}
