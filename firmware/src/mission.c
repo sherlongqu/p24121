@@ -140,3 +140,87 @@ int mission_clear_fault(mission_t *mission, uint64_t now_us)
     enter_state(mission, MISSION_IDLE, now_us);
     return 0;
 }
+
+void mission_update(mission_t *mission,
+                    const mission_inputs_t *inputs,
+                    uint64_t now_us)
+{
+    float elapsed;
+
+    if (mission == NULL || inputs == NULL) {
+        return;
+    }
+
+    if (mission->state == MISSION_IDLE || mission->state == MISSION_COMPLETE) {
+        return;
+    }
+
+    if (mission->state != MISSION_FAULT) {
+        if (inputs->battery_mv > 0 && inputs->battery_mv < mission->low_battery_mv) {
+            enter_fault(mission, 11, now_us, (float)inputs->battery_mv);
+            return;
+        }
+        if (inputs->winch_stall) {
+            enter_fault(mission, 9, now_us, inputs->line_m);
+            return;
+        }
+    }
+
+    elapsed = elapsed_s(mission, now_us);
+
+    switch (mission->state) {
+    case MISSION_ARMED:
+        enter_state(mission, MISSION_DEPLOYING, now_us);
+        emit_event(mission, 2, 0, mission->target_line_m);
+        break;
+
+    case MISSION_DEPLOYING:
+        if (inputs->line_m >= mission->target_line_m - 0.05f
+            || (inputs->line_m > 1.0f && inputs->depth_stable
+                && inputs->depth_m > 0.5f)) {
+            enter_state(mission, MISSION_SETTLING, now_us);
+            emit_event(mission, 3, 0, inputs->depth_m);
+        } else if (elapsed > mission->deploy_timeout_s) {
+            enter_fault(mission, 10, now_us, inputs->line_m);
+        }
+        break;
+
+    case MISSION_SETTLING:
+        if (inputs->depth_stable) {
+            if (mission->stable_since_us == 0) {
+                mission->stable_since_us = now_us;
+            }
+            if ((float)(now_us - mission->stable_since_us) / 1000000.0f
+                >= mission->settle_time_s) {
+                enter_state(mission, MISSION_MEASURING, now_us);
+                emit_event(mission, 4, 0, inputs->depth_m);
+            }
+        } else {
+            mission->stable_since_us = 0;
+        }
+        if (elapsed > mission->settle_timeout_s) {
+            enter_fault(mission, 10, now_us, inputs->depth_m);
+        }
+        break;
+
+    case MISSION_MEASURING:
+        if (elapsed >= mission->measure_time_s) {
+            enter_state(mission, MISSION_RETRACTING, now_us);
+            emit_event(mission, 5, 0, inputs->depth_m);
+            emit_event(mission, 6, 0, mission->target_line_m);
+        }
+        break;
+
+    case MISSION_RETRACTING:
+        if (inputs->line_m <= 0.2f) {
+            enter_state(mission, MISSION_COMPLETE, now_us);
+            emit_event(mission, 7, 0, inputs->depth_m);
+        } else if (elapsed > mission->retract_timeout_s) {
+            enter_fault(mission, 10, now_us, inputs->line_m);
+        }
+        break;
+
+    default:
+        break;
+    }
+}
