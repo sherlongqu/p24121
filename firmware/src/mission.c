@@ -91,3 +91,52 @@ int mission_start(mission_t *mission,
     emit_event(mission, 2, 0, mission->target_line_m);
     return 0;
 }
+
+int mission_stop(mission_t *mission, uint64_t now_us)
+{
+    if (mission == NULL) {
+        return -1;
+    }
+
+    switch (mission->state) {
+    case MISSION_IDLE:
+        return 0;
+    case MISSION_COMPLETE:
+    case MISSION_FAULT:
+        enter_state(mission, MISSION_IDLE, now_us);
+        return 0;
+    case MISSION_RETRACTING:
+        return 0;
+    default:
+        enter_state(mission, MISSION_RETRACTING, now_us);
+        emit_event(mission, 6, 0, mission->target_line_m);
+        return 0;
+    }
+}
+
+int mission_abort(mission_t *mission, uint64_t now_us)
+{
+    if (mission == NULL) {
+        return -1;
+    }
+    if (mission->state == MISSION_IDLE) {
+        return 0;
+    }
+    enter_state(mission, MISSION_FAULT, now_us);
+    mission->fault_code = 8;
+    emit_event(mission, 8, 1, 0.0f);
+    return 0;
+}
+
+int mission_clear_fault(mission_t *mission, uint64_t now_us)
+{
+    if (mission == NULL) {
+        return -1;
+    }
+    if (mission->state != MISSION_FAULT && mission->state != MISSION_COMPLETE) {
+        return -1;
+    }
+    mission->fault_code = 0;
+    enter_state(mission, MISSION_IDLE, now_us);
+    return 0;
+}
