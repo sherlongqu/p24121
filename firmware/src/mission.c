@@ -224,3 +224,38 @@ void mission_update(mission_t *mission,
         break;
     }
 }
+
+bool mission_pop_event(mission_t *mission, mission_event_t *event)
+{
+    if (mission == NULL || event == NULL || mission->event_count == 0) {
+        return false;
+    }
+    *event = mission->events[mission->event_head];
+    mission->event_head = (uint8_t)((mission->event_head + 1u) % MISSION_EVENT_QUEUE);
+    mission->event_count--;
+    return true;
+}
+
+const char *mission_state_name(mission_state_t state)
+{
+    switch (state) {
+    case MISSION_IDLE:
+        return "IDLE";
+    case MISSION_ARMED:
+        return "ARMED";
+    case MISSION_DEPLOYING:
+        return "DEPLOYING";
+    case MISSION_SETTLING:
+        return "SETTLING";
+    case MISSION_MEASURING:
+        return "MEASURING";
+    case MISSION_RETRACTING:
+        return "RETRACTING";
+    case MISSION_COMPLETE:
+        return "COMPLETE";
+    case MISSION_FAULT:
+        return "FAULT";
+    default:
+        return "UNKNOWN";
+    }
+}
