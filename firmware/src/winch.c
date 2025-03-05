@@ -132,3 +132,13 @@ int winch_update(winch_controller_t *winch,
     *pwm_out = output;
     return 0;
 }
+
+const char *winch_fault_name(uint8_t fault)
+{
+    switch (fault) {
+    case 1:
+        return "stall";
+    default:
+        return "none";
+    }
+}
