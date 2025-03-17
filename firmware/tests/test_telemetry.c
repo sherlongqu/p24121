@@ -65,3 +65,71 @@ void test_cobs(void)
     CHECK(tel_cobs_encode(NULL, 1, encoded, sizeof(encoded)) == 0);
     CHECK(tel_cobs_encode(input, 1, encoded, 0) == 0);
 }
+
+void test_frame_roundtrip(void)
+{
+    tel_frame_t frame;
+    tel_frame_t decoded;
+    uint8_t encoded[TEL_MAX_ENCODED + 1];
+    size_t n;
+
+    fill_frame(&frame, TEL_TYPE_COMMAND, 0x1234);
+    n = tel_frame_encode(&frame, encoded, sizeof(encoded));
+    CHECK(n > 0);
+    CHECK(encoded[n - 1] == 0);
+
+    CHECK(tel_frame_decode(encoded, n - 1, &decoded) == 0);
+    CHECK(decoded.type == frame.type);
+    CHECK(decoded.seq == frame.seq);
+    CHECK(decoded.flags == frame.flags);
+    CHECK(decoded.payload_len == frame.payload_len);
+    CHECK(memcmp(decoded.payload, frame.payload, frame.payload_len) == 0);
+
+    encoded[3] ^= 0x01;
+    CHECK(tel_frame_decode(encoded, n - 1, &decoded) == -1);
+    encoded[3] ^= 0x01;
+    encoded[0] = 0x00;
+    CHECK(tel_frame_decode(encoded, n - 1, &decoded) == -1);
+    CHECK(tel_frame_decode(encoded, 3, &decoded) == -1);
+}
+
+void test_stream(void)
+{
+    tel_stream_t stream;
+    tel_frame_t frame;
+    tel_frame_t decoded;
+    uint8_t encoded[TEL_MAX_ENCODED + 1];
+    uint8_t noise[] = {0x11, 0x22, 0x00, 0x33};
+    size_t n;
+    size_t i;
+    int rc;
+
+    tel_stream_init(&stream);
+    fill_frame(&frame, TEL_TYPE_DEPTH, 7);
+
+    n = tel_frame_encode(&frame, encoded, sizeof(encoded));
+    CHECK(n > 0);
+
+    for (i = 0; i < sizeof(noise); ++i) {
+        CHECK(tel_stream_feed(&stream, noise[i], &decoded) <= 0);
+    }
+    /* Discard the residual garbage byte before the first real frame. */
+    CHECK(tel_stream_feed(&stream, 0x00, &decoded) <= 0);
+
+    for (i = 0; i < n; ++i) {
+        rc = tel_stream_feed(&stream, encoded[i], &decoded);
+        CHECK(rc == (i + 1u == n ? 1 : 0));
+    }
+    CHECK(decoded.type == TEL_TYPE_DEPTH);
+    CHECK(stream.frames == 1);
+    CHECK(stream.errors >= 1);
+
+    /* Two frames back to back. */
+    for (i = 0; i < n; ++i) {
+        tel_stream_feed(&stream, encoded[i], &decoded);
+    }
+    for (i = 0; i < n; ++i) {
+        tel_stream_feed(&stream, encoded[i], &decoded);
+    }
+    CHECK(stream.frames == 3);
+}
