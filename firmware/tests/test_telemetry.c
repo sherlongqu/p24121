@@ -133,3 +133,94 @@ void test_stream(void)
     }
     CHECK(stream.frames == 3);
 }
+
+void test_payloads(void)
+{
+    uint8_t buffer[64];
+    tel_depth_t depth;
+    tel_depth_t depth_out;
+    tel_gnss_t gnss;
+    tel_gnss_t gnss_out;
+    tel_status_t status;
+    tel_status_t status_out;
+    tel_event_t event;
+    tel_event_t event_out;
+    tel_command_t command;
+    tel_command_t command_out;
+    tel_ack_t ack;
+    tel_ack_t ack_out;
+
+    memset(&depth, 0, sizeof(depth));
+    depth.timestamp_us = 1735689600000000ULL;
+    depth.depth_m = 12.345f;
+    depth.raw_depth_m = 12.401f;
+    depth.pressure_mbar = 2224.0f;
+    depth.air_pressure_mbar = 1013.2f;
+    depth.water_temp_c = 17.25f;
+    depth.quality = 0.94f;
+    depth.flags = 0x0001;
+    CHECK(tel_pack_depth(&depth, buffer, sizeof(buffer)) == 34);
+    CHECK(tel_unpack_depth(buffer, 34, &depth_out) == 0);
+    CHECK(depth_out.timestamp_us == depth.timestamp_us);
+    CHECK_NEAR(depth_out.depth_m, depth.depth_m, 1e-6f);
+    CHECK_NEAR(depth_out.quality, depth.quality, 1e-6f);
+    CHECK(depth_out.flags == depth.flags);
+    CHECK(tel_unpack_depth(buffer, 33, &depth_out) == -1);
+
+    memset(&gnss, 0, sizeof(gnss));
+    gnss.timestamp_us = 1735689600000000ULL;
+    gnss.latitude_deg = 31.230416;
+    gnss.longitude_deg = 121.473701;
+    gnss.altitude_msl_m = 4.5f;
+    gnss.horizontal_accuracy_m = 0.021f;
+    gnss.vertical_accuracy_m = 0.034f;
+    gnss.fix_type = 4;
+    gnss.satellites = 28;
+    CHECK(tel_pack_gnss(&gnss, buffer, sizeof(buffer)) == 40);
+    CHECK(tel_unpack_gnss(buffer, 40, &gnss_out) == 0);
+    CHECK_NEAR(gnss_out.latitude_deg, gnss.latitude_deg, 1e-9);
+    CHECK_NEAR(gnss_out.longitude_deg, gnss.longitude_deg, 1e-9);
+    CHECK(gnss_out.fix_type == 4);
+    CHECK(gnss_out.satellites == 28);
+
+    memset(&status, 0, sizeof(status));
+    status.uptime_ms = 123456;
+    status.mission_state = 4;
+    status.battery_mv = 24300;
+    status.rssi_dbm = -87;
+    status.cpu_temp_c = 42;
+    status.samples = 5000;
+    status.rejected = 12;
+    status.winch_line_m = 12.4f;
+    status.error_flags = TEL_ERROR_LOW_BATTERY;
+    CHECK(tel_pack_status(&status, buffer, sizeof(buffer)) == 28);
+    CHECK(tel_unpack_status(buffer, 28, &status_out) == 0);
+    CHECK(status_out.uptime_ms == status.uptime_ms);
+    CHECK(status_out.rssi_dbm == -87);
+    CHECK(status_out.cpu_temp_c == 42);
+    CHECK(status_out.error_flags == status.error_flags);
+
+    memset(&event, 0, sizeof(event));
+    event.timestamp_us = 1735689600000000ULL;
+    event.code = TEL_EVENT_BOTTOM_REACHED;
+    event.severity = 0;
+    event.argument = 12.4f;
+    CHECK(tel_pack_event(&event, buffer, sizeof(buffer)) == 16);
+    CHECK(tel_unpack_event(buffer, 16, &event_out) == 0);
+    CHECK(event_out.code == event.code);
+    CHECK_NEAR(event_out.argument, event.argument, 1e-6f);
+
+    command.command_id = TEL_CMD_START_MISSION;
+    command.arg0 = 12.0f;
+    command.arg1 = 5.0f;
+    CHECK(tel_pack_command(&command, buffer, sizeof(buffer)) == 9);
+    CHECK(tel_unpack_command(buffer, 9, &command_out) == 0);
+    CHECK(command_out.command_id == TEL_CMD_START_MISSION);
+    CHECK_NEAR(command_out.arg0, 12.0f, 1e-6f);
+
+    ack.acked_seq = 0x1234;
+    ack.result = TEL_ACK_OK;
+    CHECK(tel_pack_ack(&ack, buffer, sizeof(buffer)) == 4);
+    CHECK(tel_unpack_ack(buffer, 4, &ack_out) == 0);
+    CHECK(ack_out.acked_seq == 0x1234);
+}
