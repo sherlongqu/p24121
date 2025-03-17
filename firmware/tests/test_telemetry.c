@@ -224,3 +224,42 @@ void test_payloads(void)
     CHECK(tel_unpack_ack(buffer, 4, &ack_out) == 0);
     CHECK(ack_out.acked_seq == 0x1234);
 }
+
+void test_golden_frame(void)
+{
+    static const uint8_t golden[47] = {
+        0x09, 0xA5, 0x5A, 0x01, 0x03, 0x01, 0x34, 0x12, 0x22, 0x01, 0x07, 0x60,
+        0x0C, 0xBA, 0x99, 0x2A, 0x06, 0x09, 0x1F, 0x85, 0x45, 0x41, 0x7F, 0x6A,
+        0x46, 0x41, 0x01, 0x07, 0x0B, 0x45, 0xCD, 0x4C, 0x7D, 0x44, 0x01, 0x08,
+        0x8A, 0x41, 0xD7, 0xA3, 0x70, 0x3F, 0x01, 0x03, 0x16, 0x78, 0x00,
+    };
+    tel_frame_t frame;
+    tel_depth_t depth;
+    uint8_t encoded[TEL_MAX_ENCODED + 1];
+    size_t payload_len;
+    size_t n;
+    size_t i;
+
+    memset(&depth, 0, sizeof(depth));
+    depth.timestamp_us = 1735689600000000ULL;
+    depth.depth_m = 12.345f;
+    depth.raw_depth_m = 12.401f;
+    depth.pressure_mbar = 2224.0f;
+    depth.air_pressure_mbar = 1013.2f;
+    depth.water_temp_c = 17.25f;
+    depth.quality = 0.94f;
+    depth.flags = 0x0001;
+
+    memset(&frame, 0, sizeof(frame));
+    frame.type = TEL_TYPE_DEPTH;
+    frame.flags = TEL_FLAG_ACK_REQUIRED;
+    frame.seq = 0x1234;
+    payload_len = tel_pack_depth(&depth, frame.payload, sizeof(frame.payload));
+    frame.payload_len = (uint16_t)payload_len;
+
+    n = tel_frame_encode(&frame, encoded, sizeof(encoded));
+    CHECK(n == sizeof(golden));
+    for (i = 0; i < n && i < sizeof(golden); ++i) {
+        CHECK(encoded[i] == golden[i]);
+    }
+}
