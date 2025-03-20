@@ -83,3 +83,44 @@ static void send_frame(app_t *app,
         (void)platform_link_write(encoded, length);
     }
 }
+
+static void send_hello(app_t *app)
+{
+    tel_hello_t hello;
+    uint8_t payload[12];
+    size_t length;
+
+    hello.version = FW_VERSION;
+    hello.build = FW_BUILD;
+    hello.device_id = FW_DEVICE_ID;
+    hello.capabilities = FW_CAPABILITIES;
+    length = tel_pack_hello(&hello, payload, sizeof(payload));
+    send_frame(app, TEL_TYPE_HELLO, 0, next_seq(&app->seq_hello), payload, length);
+}
+
+static void send_ack(app_t *app, uint16_t acked_seq, uint8_t result)
+{
+    tel_ack_t ack;
+    uint8_t payload[4];
+    size_t length;
+
+    ack.acked_seq = acked_seq;
+    ack.result = result;
+    length = tel_pack_ack(&ack, payload, sizeof(payload));
+    send_frame(app, TEL_TYPE_ACK, 0, next_seq(&app->seq_ack), payload, length);
+}
+
+static void send_heartbeat(app_t *app, uint64_t now_mono)
+{
+    tel_heartbeat_t heartbeat;
+    uint8_t payload[9];
+    size_t length;
+
+    heartbeat.uptime_ms = (uint32_t)(now_mono / 1000u);
+    heartbeat.mission_state = (uint8_t)app->mission.state;
+    heartbeat.battery_mv = app->battery_mv;
+    heartbeat.rssi_dbm = platform_rssi_dbm();
+    length = tel_pack_heartbeat(&heartbeat, payload, sizeof(payload));
+    send_frame(app, TEL_TYPE_HEARTBEAT, 0, next_seq(&app->seq_heartbeat),
+               payload, length);
+}
