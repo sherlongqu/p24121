@@ -124,3 +124,54 @@ static void send_heartbeat(app_t *app, uint64_t now_mono)
     send_frame(app, TEL_TYPE_HEARTBEAT, 0, next_seq(&app->seq_heartbeat),
                payload, length);
 }
+
+static void send_status(app_t *app, uint64_t now_mono)
+{
+    tel_status_t status;
+    uint8_t payload[28];
+    size_t length;
+
+    status.uptime_ms = (uint32_t)(now_mono / 1000u);
+    status.mission_state = (uint8_t)app->mission.state;
+    status.battery_mv = app->battery_mv;
+    status.rssi_dbm = platform_rssi_dbm();
+    status.cpu_temp_c = platform_cpu_temp_c();
+    status.samples = app->depth.pipeline.samples;
+    status.rejected = app->depth.pipeline.rejected;
+    status.winch_line_m = app->line_m;
+    status.error_flags = app->error_flags;
+    length = tel_pack_status(&status, payload, sizeof(payload));
+    send_frame(app, TEL_TYPE_STATUS, 0, next_seq(&app->seq_status), payload, length);
+}
+
+static void send_depth(app_t *app)
+{
+    uint8_t payload[34];
+    size_t length;
+
+    if (!app->depth.valid) {
+        return;
+    }
+    length = tel_pack_depth(&app->depth.latest, payload, sizeof(payload));
+    send_frame(app, TEL_TYPE_DEPTH, 0, next_seq(&app->seq_depth), payload, length);
+}
+
+static void send_gnss(app_t *app)
+{
+    tel_gnss_t gnss;
+    uint8_t payload[40];
+    size_t length;
+
+    memset(&gnss, 0, sizeof(gnss));
+    gnss.timestamp_us = platform_epoch_us();
+    gnss.latitude_deg = app->gnss.latitude_deg;
+    gnss.longitude_deg = app->gnss.longitude_deg;
+    gnss.altitude_msl_m = app->gnss.altitude_msl_m;
+    gnss.horizontal_accuracy_m = app->gnss.fix_quality >= 4 ? 0.021f : 0.8f;
+    gnss.vertical_accuracy_m = app->gnss.fix_quality >= 4 ? 0.034f : 1.2f;
+    gnss.fix_type = app->gnss.fix_quality;
+    gnss.satellites = app->gnss.satellites;
+
+    length = tel_pack_gnss(&gnss, payload, sizeof(payload));
+    send_frame(app, TEL_TYPE_GNSS, 0, next_seq(&app->seq_gnss), payload, length);
+}
