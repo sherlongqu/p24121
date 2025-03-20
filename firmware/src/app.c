@@ -175,3 +175,40 @@ static void send_gnss(app_t *app)
     length = tel_pack_gnss(&gnss, payload, sizeof(payload));
     send_frame(app, TEL_TYPE_GNSS, 0, next_seq(&app->seq_gnss), payload, length);
 }
+
+static void send_mission_events(app_t *app)
+{
+    mission_event_t event;
+    tel_event_t wire;
+    uint8_t payload[16];
+    size_t length;
+
+    while (mission_pop_event(&app->mission, &event)) {
+        wire.timestamp_us = platform_epoch_us();
+        wire.code = event.code;
+        wire.severity = event.severity;
+        wire.argument = event.argument;
+        length = tel_pack_event(&wire, payload, sizeof(payload));
+        send_frame(app, TEL_TYPE_EVENT, TEL_FLAG_PRIORITY,
+                   next_seq(&app->seq_event), payload, length);
+    }
+}
+
+static void update_error_flags(app_t *app)
+{
+    uint32_t flags = 0;
+
+    if (app->winch.fault != 0) {
+        flags |= TEL_ERROR_WINCH_STALL;
+    }
+    if (app->mission.fault_code == 11) {
+        flags |= TEL_ERROR_LOW_BATTERY;
+    }
+    if (app->gnss.fix_quality < 4) {
+        flags |= TEL_ERROR_RTK;
+    }
+    if (app->sensor_errors > 0) {
+        flags |= TEL_ERROR_WATER_SENSOR;
+    }
+    app->error_flags = flags;
+}
