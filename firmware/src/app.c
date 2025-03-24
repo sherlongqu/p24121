@@ -325,3 +325,73 @@ static uint8_t execute_command(app_t *app, const tel_command_t *command, uint64_
         return TEL_ACK_UNKNOWN_COMMAND;
     }
 }
+
+static void handle_frame(app_t *app, const tel_frame_t *frame, uint64_t now_us)
+{
+    tel_command_t command;
+    uint8_t result;
+
+    if (frame->type != TEL_TYPE_COMMAND) {
+        return;
+    }
+    if (tel_unpack_command(frame->payload, frame->payload_len, &command) != 0) {
+        send_ack(app, frame->seq, TEL_ACK_INVALID_ARGUMENT);
+        return;
+    }
+
+    if (app->has_last_command && frame->seq == app->last_command_seq) {
+        send_ack(app, frame->seq, app->last_command_result);
+        return;
+    }
+
+    result = execute_command(app, &command, now_us);
+    app->has_last_command = true;
+    app->last_command_seq = frame->seq;
+    app->last_command_result = result;
+
+    if ((frame->flags & TEL_FLAG_ACK_REQUIRED) != 0u) {
+        send_ack(app, frame->seq, result);
+    }
+}
+
+static void poll_link(app_t *app, uint64_t now_us)
+{
+    uint8_t buffer[128];
+    int received;
+    int i;
+    tel_frame_t frame;
+    int status;
+
+    received = platform_link_read(buffer, sizeof(buffer), 0);
+    if (received <= 0) {
+        return;
+    }
+
+    for (i = 0; i < received; ++i) {
+        status = tel_stream_feed(&app->rx, buffer[i], &frame);
+        if (status == 1) {
+            handle_frame(app, &frame, now_us);
+        }
+    }
+}
+
+static void update_winch(app_t *app)
+{
+    float target = 0.0f;
+    float pwm = 0.0f;
+    int status;
+
+    if (app->mission.state == MISSION_DEPLOYING
+        || app->mission.state == MISSION_SETTLING
+        || app->mission.state == MISSION_MEASURING) {
+        target = app->mission.target_line_m;
+    }
+
+    winch_set_target(&app->winch, target);
+    status = winch_update(&app->winch, app->line_m, platform_winch_current_a(),
+                          0.02f, &pwm);
+    if (status != 0) {
+        app->error_flags |= TEL_ERROR_WINCH_STALL;
+    }
+    platform_winch_set_pwm(pwm);
+}
