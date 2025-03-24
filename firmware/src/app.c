@@ -212,3 +212,116 @@ static void update_error_flags(app_t *app)
     }
     app->error_flags = flags;
 }
+
+static uint8_t execute_command(app_t *app, const tel_command_t *command, uint64_t now_us)
+{
+    float arg0 = command->arg0;
+    float arg1 = command->arg1;
+
+    switch (command->command_id) {
+    case TEL_CMD_START_MISSION:
+        if (!isfinite(arg0) || !isfinite(arg1)) {
+            return TEL_ACK_INVALID_ARGUMENT;
+        }
+        if (mission_start(&app->mission, arg0, arg1, now_us) != 0) {
+            return TEL_ACK_BUSY;
+        }
+        return TEL_ACK_OK;
+
+    case TEL_CMD_STOP_MISSION:
+        return mission_stop(&app->mission, now_us) == 0 ? TEL_ACK_OK
+                                                        : TEL_ACK_INVALID_ARGUMENT;
+
+    case TEL_CMD_DEPLOY:
+        if (!isfinite(arg0) || arg0 < 0.2f) {
+            return TEL_ACK_INVALID_ARGUMENT;
+        }
+        if (app->mission.state == MISSION_IDLE
+            || app->mission.state == MISSION_COMPLETE) {
+            if (mission_start(&app->mission, arg0, app->mission.measure_time_s,
+                              now_us) != 0) {
+                return TEL_ACK_BUSY;
+            }
+            return TEL_ACK_OK;
+        }
+        return TEL_ACK_BUSY;
+
+    case TEL_CMD_RETRACT:
+        return mission_stop(&app->mission, now_us) == 0 ? TEL_ACK_OK : TEL_ACK_BUSY;
+
+    case TEL_CMD_ZERO_CALIBRATE:
+        if (!app->depth.valid || !isfinite(arg0)) {
+            return TEL_ACK_HARDWARE_FAULT;
+        }
+        app->depth.pipeline.config.calibration.c0 += arg0 - app->depth.latest.depth_m;
+        depth_pipeline_reset(&app->depth.pipeline);
+        {
+            mission_event_t event;
+            tel_event_t wire;
+            uint8_t payload[16];
+            size_t length;
+            event.code = TEL_EVENT_ZERO_CALIBRATED;
+            event.severity = 0;
+            event.argument = arg0;
+            wire.timestamp_us = platform_epoch_us();
+            wire.code = event.code;
+            wire.severity = event.severity;
+            wire.argument = event.argument;
+            length = tel_pack_event(&wire, payload, sizeof(payload));
+            send_frame(app, TEL_TYPE_EVENT, TEL_FLAG_PRIORITY,
+                       next_seq(&app->seq_event), payload, length);
+        }
+        return TEL_ACK_OK;
+
+    case TEL_CMD_SET_SALINITY:
+        if (!isfinite(arg0) || arg0 < 0.0f || arg0 > 40.0f) {
+            return TEL_ACK_INVALID_ARGUMENT;
+        }
+        app->depth.pipeline.config.medium.salinity_ppt = arg0;
+        return TEL_ACK_OK;
+
+    case TEL_CMD_REQUEST_STATUS:
+        send_status(app, now_us);
+        return TEL_ACK_OK;
+
+    case TEL_CMD_ABORT:
+        mission_abort(&app->mission, now_us);
+        winch_stop(&app->winch);
+        platform_winch_set_pwm(0.0f);
+        return TEL_ACK_OK;
+
+    case TEL_CMD_CLEAR_FAULT:
+        if (mission_clear_fault(&app->mission, now_us) != 0) {
+            return TEL_ACK_BUSY;
+        }
+        app->winch.fault = 0;
+        app->winch.stall_ms = 0;
+        app->winch.integral = 0.0f;
+        app->error_flags = 0;
+        return TEL_ACK_OK;
+
+    case TEL_CMD_SET_TARGET_LINE:
+        if (!isfinite(arg0) || arg0 < 0.2f || arg0 > 29.5f) {
+            return TEL_ACK_INVALID_ARGUMENT;
+        }
+        app->mission.target_line_m = arg0;
+        return TEL_ACK_OK;
+
+    case TEL_CMD_SET_MEASURE_TIME:
+        if (!isfinite(arg0) || arg0 < 1.0f || arg0 > 60.0f) {
+            return TEL_ACK_INVALID_ARGUMENT;
+        }
+        app->mission.measure_time_s = arg0;
+        return TEL_ACK_OK;
+
+    case TEL_CMD_SET_SETTLE_TIME:
+        if (!isfinite(arg0) || arg0 < 1.0f || arg0 > 30.0f) {
+            return TEL_ACK_INVALID_ARGUMENT;
+        }
+        app->mission.settle_time_s = arg0;
+        return TEL_ACK_OK;
+
+    default:
+        return TEL_ACK_UNKNOWN_COMMAND;
+    }
+}
