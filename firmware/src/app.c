@@ -395,3 +395,35 @@ static void update_winch(app_t *app)
     }
     platform_winch_set_pwm(pwm);
 }
+
+static void sample_sensors(app_t *app)
+{
+    float water_mbar;
+    float air_mbar;
+    float temperature_c;
+
+    if (platform_sensor_read(&water_mbar, &air_mbar, &temperature_c) != 0) {
+        app->sensor_errors++;
+        app->error_flags |= TEL_ERROR_WATER_SENSOR;
+        return;
+    }
+
+    if (depth_service_push(&app->depth, water_mbar, air_mbar, temperature_c,
+                           platform_epoch_us(), &app->gnss) != 0) {
+        app->sensor_errors++;
+        app->error_flags |= TEL_ERROR_WATER_SENSOR;
+        return;
+    }
+}
+
+static void init_gnss(nmea_fix_t *gnss)
+{
+    memset(gnss, 0, sizeof(*gnss));
+    gnss->valid = true;
+    gnss->fix_quality = 4;
+    gnss->satellites = 28;
+    gnss->latitude_deg = 31.230416;
+    gnss->longitude_deg = 121.473701;
+    gnss->altitude_msl_m = 4.5f;
+    gnss->hdop = 0.6f;
+}
