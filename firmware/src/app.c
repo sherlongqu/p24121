@@ -427,3 +427,139 @@ static void init_gnss(nmea_fix_t *gnss)
     gnss->altitude_msl_m = 4.5f;
     gnss->hdop = 0.6f;
 }
+
+int main(int argc, char **argv)
+{
+    app_t app;
+    depth_pipeline_config_t config;
+    uint64_t now_mono;
+    bool auto_start = false;
+    bool auto_started = false;
+    int duration_s = 0;
+    int i;
+
+    for (i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "--auto") == 0) {
+            auto_start = true;
+        } else if (strcmp(argv[i], "--duration") == 0 && i + 1 < argc) {
+            duration_s = atoi(argv[++i]);
+        } else if (strcmp(argv[i], "--help") == 0) {
+            printf("usage: aerodepth-sim [--auto] [--duration seconds]\n");
+            printf("TCP port is taken from AERODEPTH_PORT (default %d).\n",
+                   FW_TCP_PORT);
+            return 0;
+        }
+    }
+
+    memset(&app, 0, sizeof(app));
+    if (platform_init() != 0) {
+        platform_log("platform init failed");
+        return 1;
+    }
+
+    depth_pipeline_config_default(&config);
+    config.medium.salinity_ppt = 0.0f;
+    config.calibration.t_ref_c = FW_CAL_T_REF_C;
+    config.calibration.c0 = FW_CAL_C0;
+    config.calibration.c1 = FW_CAL_C1;
+    config.calibration.c2 = FW_CAL_C2;
+    config.calibration.c3 = FW_CAL_C3;
+    config.stable_hold_ms = 1500;
+    depth_service_init(&app.depth, &config, FW_SAMPLE_PERIOD_US);
+
+    mission_init(&app.mission);
+    app.mission.target_line_m = FW_DEFAULT_TARGET_LINE_M;
+    app.mission.measure_time_s = FW_DEFAULT_MEASURE_S;
+    app.mission.settle_time_s = FW_DEFAULT_SETTLE_S;
+    app.mission.low_battery_mv = FW_LOW_BATTERY_MV;
+
+    winch_init(&app.winch);
+    tel_stream_init(&app.rx);
+    init_gnss(&app.gnss);
+
+    app.battery_mv = platform_battery_mv();
+    app.start_us = platform_monotonic_us();
+
+    platform_log("AeroDepth payload %u.%u build %u", FW_VERSION >> 8,
+                 FW_VERSION & 0xFFu, FW_BUILD);
+
+    for (;;) {
+        bool connected;
+
+        now_mono = platform_monotonic_us();
+
+        connected = platform_link_connected();
+        if (connected && !app.was_connected) {
+            platform_log("ground station connected");
+            send_hello(&app);
+            send_status(&app, now_mono);
+        }
+        app.was_connected = connected;
+
+        if (connected) {
+            poll_link(&app, now_mono);
+        }
+
+        if (app.last_sample_us == 0
+            || now_mono - app.last_sample_us >= FW_SAMPLE_PERIOD_US) {
+            sample_sensors(&app);
+            app.last_sample_us = now_mono;
+        }
+
+        app.line_m = platform_winch_line_m();
+        app.battery_mv = platform_battery_mv();
+        update_winch(&app);
+
+        {
+            mission_inputs_t inputs;
+            inputs.line_m = app.line_m;
+            inputs.depth_m = app.depth.latest.depth_m;
+            inputs.depth_stable = app.depth.valid
+                                  && (app.depth.latest.flags & 0x0001u) != 0u;
+            inputs.winch_stall = app.winch.fault != 0;
+            inputs.battery_mv = app.battery_mv;
+            mission_update(&app.mission, &inputs, now_mono);
+        }
+
+        send_mission_events(&app);
+        update_error_flags(&app);
+
+        if (auto_start && connected && !auto_started) {
+            if (mission_start(&app.mission, FW_DEFAULT_TARGET_LINE_M,
+                              FW_DEFAULT_MEASURE_S, now_mono) == 0) {
+                auto_started = true;
+            }
+        }
+
+        if (connected
+            && now_mono - app.last_depth_tx_us >= FW_DEPTH_PERIOD_US) {
+            send_depth(&app);
+            app.last_depth_tx_us = now_mono;
+        }
+        if (connected
+            && now_mono - app.last_gnss_tx_us >= FW_GNSS_PERIOD_US) {
+            send_gnss(&app);
+            app.last_gnss_tx_us = now_mono;
+        }
+        if (connected
+            && now_mono - app.last_status_tx_us >= FW_STATUS_PERIOD_US) {
+            send_status(&app, now_mono);
+            app.last_status_tx_us = now_mono;
+        }
+        if (connected
+            && now_mono - app.last_heartbeat_tx_us >= FW_HEARTBEAT_PERIOD_US) {
+            send_heartbeat(&app, now_mono);
+            app.last_heartbeat_tx_us = now_mono;
+        }
+
+        if (duration_s > 0
+            && now_mono - app.start_us >= (uint64_t)duration_s * 1000000ULL) {
+            break;
+        }
+
+        platform_sleep_ms(20);
+    }
+
+    platform_shutdown();
+    return 0;
+}
