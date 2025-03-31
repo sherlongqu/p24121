@@ -57,3 +57,52 @@ static float noise(void)
     rng_state ^= rng_state << 5;
     return ((float)(rng_state & 0xFFFFu) / 32768.0f) - 1.0f;
 }
+
+static void sim_update(void)
+{
+    uint64_t now = monotonic_us();
+    float dt;
+
+    if (last_sim_us == 0) {
+        last_sim_us = now;
+        return;
+    }
+    dt = (float)(now - last_sim_us) / 1000000.0f;
+    last_sim_us = now;
+    if (dt <= 0.0f || dt > 0.2f) {
+        dt = 0.02f;
+    }
+
+    sim_line_m += sim_pwm * 0.8f * dt;
+    if (sim_line_m < 0.0f) {
+        sim_line_m = 0.0f;
+    }
+    if (sim_line_m > 30.0f) {
+        sim_line_m = 30.0f;
+    }
+}
+
+static void accept_client(void)
+{
+    int fd;
+
+    if (client_fd >= 0 || listen_fd < 0) {
+        return;
+    }
+    fd = accept(listen_fd, NULL, NULL);
+    if (fd < 0) {
+        return;
+    }
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+    client_fd = fd;
+    platform_log("simulator client connected");
+}
+
+static void close_client(void)
+{
+    if (client_fd >= 0) {
+        close(client_fd);
+        client_fd = -1;
+        platform_log("simulator client disconnected");
+    }
+}
