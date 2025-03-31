@@ -165,3 +165,22 @@ uint64_t platform_monotonic_us(void)
 {
     return monotonic_us();
 }
+
+uint64_t platform_epoch_us(void)
+{
+    return realtime_us();
+}
+
+uint32_t platform_uptime_ms(void)
+{
+    return (uint32_t)((monotonic_us() - start_us) / 1000u);
+}
+
+void platform_sleep_ms(uint32_t milliseconds)
+{
+    struct timespec request;
+    request.tv_sec = (time_t)(milliseconds / 1000u);
+    request.tv_nsec = (long)(milliseconds % 1000u) * 1000000L;
+    nanosleep(&request, NULL);
+    sim_update();
+}
