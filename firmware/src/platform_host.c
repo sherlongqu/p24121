@@ -106,3 +106,62 @@ static void close_client(void)
         platform_log("simulator client disconnected");
     }
 }
+
+int platform_init(void)
+{
+    struct sockaddr_in address;
+    int reuse = 1;
+    const char *port_text = getenv("AERODEPTH_PORT");
+
+    start_us = monotonic_us();
+    last_sim_us = start_us;
+    if (port_text != NULL) {
+        int port = atoi(port_text);
+        if (port > 0 && port < 65536) {
+            listen_port = (uint16_t)port;
+        }
+    }
+
+    listen_fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (listen_fd < 0) {
+        perror("socket");
+        return -1;
+    }
+    setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+
+    memset(&address, 0, sizeof(address));
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_port = htons(listen_port);
+
+    if (bind(listen_fd, (struct sockaddr *)&address, sizeof(address)) != 0) {
+        perror("bind");
+        close(listen_fd);
+        listen_fd = -1;
+        return -1;
+    }
+    if (listen(listen_fd, 1) != 0) {
+        perror("listen");
+        close(listen_fd);
+        listen_fd = -1;
+        return -1;
+    }
+    fcntl(listen_fd, F_SETFL, fcntl(listen_fd, F_GETFL, 0) | O_NONBLOCK);
+
+    platform_log("AeroDepth simulator listening on 127.0.0.1:%u", listen_port);
+    return 0;
+}
+
+void platform_shutdown(void)
+{
+    close_client();
+    if (listen_fd >= 0) {
+        close(listen_fd);
+        listen_fd = -1;
+    }
+}
+
+uint64_t platform_monotonic_us(void)
+{
+    return monotonic_us();
+}
