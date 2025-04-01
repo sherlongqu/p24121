@@ -240,3 +240,28 @@ float platform_winch_line_m(void)
     sim_update();
     return sim_line_m;
 }
+
+float platform_winch_current_a(void)
+{
+    return fabsf(sim_pwm) > 0.1f ? 0.9f : 0.15f;
+}
+
+int platform_winch_set_pwm(float duty)
+{
+    if (!isfinite(duty)) {
+        duty = 0.0f;
+    }
+    if (duty > 1.0f) {
+        duty = 1.0f;
+    }
+    if (duty < -1.0f) {
+        duty = -1.0f;
+    }
+    sim_pwm = duty;
+    return 0;
+}
+
+int platform_link_open(void)
+{
+    return listen_fd >= 0 ? 0 : -1;
+}
