@@ -184,3 +184,59 @@ void platform_sleep_ms(uint32_t milliseconds)
     nanosleep(&request, NULL);
     sim_update();
 }
+
+int platform_i2c_transfer(uint8_t bus,
+                          uint8_t address,
+                          const uint8_t *tx,
+                          size_t tx_length,
+                          uint8_t *rx,
+                          size_t rx_length)
+{
+    (void)bus;
+    (void)address;
+    (void)tx;
+    (void)tx_length;
+    (void)rx;
+    (void)rx_length;
+    return -1;
+}
+
+int platform_sensor_read(float *water_mbar, float *air_mbar, float *temperature_c)
+{
+    float t;
+    float depth;
+    float air;
+    float rho;
+
+    if (water_mbar == NULL || air_mbar == NULL || temperature_c == NULL) {
+        return -1;
+    }
+
+    sim_update();
+    t = (float)(monotonic_us() - start_us) / 1000000.0f;
+
+    depth = sim_line_m > 0.22f ? sim_line_m - 0.15f : 0.0f;
+    if (depth > 0.0f) {
+        depth += 0.008f * sinf(2.0f * (float)M_PI * 0.42f * t)
+                 + 0.004f * sinf(2.0f * (float)M_PI * 0.17f * t + 1.1f)
+                 + 0.0015f * noise();
+        if (depth < 0.0f) {
+            depth = 0.0f;
+        }
+    }
+
+    air = 1013.25f + 0.28f * sinf(2.0f * (float)M_PI * 0.09f * t)
+          + 0.02f * noise();
+    *temperature_c = 18.4f + 0.25f * sinf(2.0f * (float)M_PI * 0.01f * t)
+                     + 0.02f * noise();
+    rho = 998.2f;
+    *air_mbar = air;
+    *water_mbar = air + rho * 9.80665f * depth * 0.01f;
+    return 0;
+}
+
+float platform_winch_line_m(void)
+{
+    sim_update();
+    return sim_line_m;
+}
