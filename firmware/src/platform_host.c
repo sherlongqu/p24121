@@ -265,3 +265,62 @@ int platform_link_open(void)
 {
     return listen_fd >= 0 ? 0 : -1;
 }
+
+int platform_link_read(uint8_t *buffer, size_t capacity, int timeout_ms)
+{
+    ssize_t received;
+
+    (void)timeout_ms;
+    if (buffer == NULL || capacity == 0) {
+        return -1;
+    }
+
+    accept_client();
+    if (client_fd < 0) {
+        return 0;
+    }
+
+    received = recv(client_fd, buffer, capacity, 0);
+    if (received > 0) {
+        return (int)received;
+    }
+    if (received == 0) {
+        close_client();
+        return -1;
+    }
+    if (errno == EAGAIN || errno == EWOULDBLOCK) {
+        return 0;
+    }
+    close_client();
+    return -1;
+}
+
+int platform_link_write(const uint8_t *buffer, size_t length)
+{
+    size_t sent = 0;
+
+    if (client_fd < 0 || buffer == NULL) {
+        return -1;
+    }
+
+    while (sent < length) {
+        ssize_t written = send(client_fd, buffer + sent, length - sent,
+                               MSG_NOSIGNAL);
+        if (written > 0) {
+            sent += (size_t)written;
+            continue;
+        }
+        if (written < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            continue;
+        }
+        close_client();
+        return -1;
+    }
+    return (int)sent;
+}
+
+bool platform_link_connected(void)
+{
+    accept_client();
+    return client_fd >= 0;
+}
