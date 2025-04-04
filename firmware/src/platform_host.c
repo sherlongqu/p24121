@@ -339,3 +339,13 @@ int8_t platform_rssi_dbm(void)
 {
     return -63;
 }
+
+void platform_log(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    fprintf(stderr, "[payload] ");
+    vfprintf(stderr, format, args);
+    fprintf(stderr, "\n");
+    va_end(args);
+}
