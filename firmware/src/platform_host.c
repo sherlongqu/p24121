@@ -324,3 +324,18 @@ bool platform_link_connected(void)
     accept_client();
     return client_fd >= 0;
 }
+
+uint16_t platform_battery_mv(void)
+{
+    return 24600;
+}
+
+int8_t platform_cpu_temp_c(void)
+{
+    return 44;
+}
+
+int8_t platform_rssi_dbm(void)
+{
+    return -63;
+}
