@@ -41,3 +41,17 @@ int platform_init(void)
     platform_log("RV1103 target stubs active; no hardware will be driven");
     return 0;
 }
+
+void platform_shutdown(void)
+{
+}
+
+uint64_t platform_monotonic_us(void)
+{
+    return monotonic_us();
+}
+
+uint64_t platform_epoch_us(void)
+{
+    return realtime_us();
+}
