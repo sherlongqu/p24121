@@ -84,3 +84,21 @@ int platform_i2c_transfer(uint8_t bus,
     (void)rx_length;
     return -1;
 }
+
+int platform_sensor_read(float *water_mbar, float *air_mbar, float *temperature_c)
+{
+    (void)water_mbar;
+    (void)air_mbar;
+    (void)temperature_c;
+    return -1;
+}
+
+float platform_winch_line_m(void)
+{
+    return 0.0f;
+}
+
+float platform_winch_current_a(void)
+{
+    return 0.0f;
+}
