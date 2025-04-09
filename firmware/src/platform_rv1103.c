@@ -102,3 +102,22 @@ float platform_winch_current_a(void)
 {
     return 0.0f;
 }
+
+int platform_winch_set_pwm(float duty)
+{
+    (void)duty;
+    return -1;
+}
+
+int platform_link_open(void)
+{
+    return -1;
+}
+
+int platform_link_read(uint8_t *buffer, size_t capacity, int timeout_ms)
+{
+    (void)buffer;
+    (void)capacity;
+    (void)timeout_ms;
+    return -1;
+}
