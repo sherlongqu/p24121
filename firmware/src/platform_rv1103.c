@@ -55,3 +55,32 @@ uint64_t platform_epoch_us(void)
 {
     return realtime_us();
 }
+
+uint32_t platform_uptime_ms(void)
+{
+    return (uint32_t)(monotonic_us() / 1000u);
+}
+
+void platform_sleep_ms(uint32_t milliseconds)
+{
+    struct timespec request;
+    request.tv_sec = (time_t)(milliseconds / 1000u);
+    request.tv_nsec = (long)(milliseconds % 1000u) * 1000000L;
+    nanosleep(&request, NULL);
+}
+
+int platform_i2c_transfer(uint8_t bus,
+                          uint8_t address,
+                          const uint8_t *tx,
+                          size_t tx_length,
+                          uint8_t *rx,
+                          size_t rx_length)
+{
+    (void)bus;
+    (void)address;
+    (void)tx;
+    (void)tx_length;
+    (void)rx;
+    (void)rx_length;
+    return -1;
+}
