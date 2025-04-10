@@ -121,3 +121,20 @@ int platform_link_read(uint8_t *buffer, size_t capacity, int timeout_ms)
     (void)timeout_ms;
     return -1;
 }
+
+int platform_link_write(const uint8_t *buffer, size_t length)
+{
+    (void)buffer;
+    (void)length;
+    return -1;
+}
+
+bool platform_link_connected(void)
+{
+    return false;
+}
+
+uint16_t platform_battery_mv(void)
+{
+    return 24000;
+}
