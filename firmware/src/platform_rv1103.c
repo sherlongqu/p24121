@@ -138,3 +138,23 @@ uint16_t platform_battery_mv(void)
 {
     return 24000;
 }
+
+int8_t platform_cpu_temp_c(void)
+{
+    return 0;
+}
+
+int8_t platform_rssi_dbm(void)
+{
+    return -127;
+}
+
+void platform_log(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    fprintf(stderr, "[payload] ");
+    vfprintf(stderr, format, args);
+    fprintf(stderr, "\n");
+    va_end(args);
+}
