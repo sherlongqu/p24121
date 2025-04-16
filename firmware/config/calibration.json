@@ -1,0 +1,11 @@
+{
+  "t_ref_c": 20.0,
+  "c0": -0.012,
+  "c1": 0.10205,
+  "c2": 0.00042,
+  "c3": -0.0000031,
+  "rmse_m": 0.011,
+  "max_error_m": 0.021,
+  "samples": 42,
+  "source": "2025-06 validation campaign, fresh water, 30 bar sensor"
+}
