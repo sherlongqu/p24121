@@ -41,3 +41,80 @@ synchronous and bounded, which keeps worst-case latency predictable. A watchdog
 thread (target build only) kicks a hardware watchdog and raises a fault if the main
 loop stalls for more than 500 ms.
 
+## 3. Data path
+
+```mermaid
+sequenceDiagram
+    participant S as Pressure sensors
+    participant D as depth_service
+    participant P as depth_pipeline
+    participant M as mission FSM
+    participant T as telemetry
+    participant R as radio / GS
+
+    loop 20 Hz
+        S->>D: water mbar, air mbar, temperature
+        D->>D: gauge pressure, density, timestamp
+        D->>P: raw depth + dt
+        P->>P: calibration -> median -> Kalman
+        P-->>D: depth, velocity, quality, stable
+        D->>M: stable / line length / battery
+        M->>T: state, events
+        D->>T: depth sample (5 Hz)
+        T->>R: DEPTH frame
+    end
+```
+
+### 3.1 Time base
+
+- `CLOCK_MONOTONIC` drives all control timing and filter `dt`.
+- The ZED-F9P PPS output is captured by a GPIO timestamp. The application maintains
+  `epoch_offset_us`; every telemetry sample is stamped with
+  `monotonic_us + epoch_offset_us`.
+- The DJI bridge supplies flight-controller timestamps. A minimum-RTT estimator
+  tracks the offset between the DJI clock and the payload clock; the offset is used
+  only for post-flight alignment, never for control.
+- Sequence numbers, not timestamps, drive ACK/retry logic.
+
+### 3.2 Depth computation
+
+```
+p_gauge_pa = (p_water_mbar - p_air_mbar) * 100
+rho        = rho_freshwater(T) + 0.8 * salinity_ppt
+d_raw      = p_gauge_pa / (rho * g)
+d_cal      = c0 + c1*p_kpa + c2*(T - T_ref) + c3*p_kpa*(T - T_ref)
+d_out      = Kalman(median(d_cal))
+```
+
+`d_raw` is retained in telemetry for diagnostics. The four calibration coefficients
+are fitted on the PC from cast data; the payload only evaluates the polynomial.
+Details are in [calibration.md](calibration.md).
+
+### 3.3 Filtering
+
+1. **Median filter, 5 samples.** Removes single-sample impulses from wave slap,
+   aeration and I2C glitches without smearing the descent profile.
+2. **Gated Kalman filter.** Two states (`depth`, `vertical velocity`), constant
+   velocity model, acceleration spectral density `q = 0.02 m²/s³`. A measurement is
+   accepted when `|innovation| < 4 sqrt(S)`; after five consecutive rejections the
+   filter re-initialises from the measurement. Joseph-form covariance update keeps
+   the matrix symmetric.
+3. **Stability detector.** Depth is declared stable when `|v| < 0.05 m/s` and the
+   standard deviation of the last second of raw depth is below 0.015 m. The mission
+   FSM requires 2 s of continuous stability before it starts the measurement window.
+
+### 3.4 Mission control
+
+The FSM is deliberately independent from the winch and sensors:
+
+```
+IDLE -> ARMED -> DEPLOYING -> SETTLING -> MEASURING -> RETRACTING -> COMPLETE
+  ^                  |            |            |             |
+  +------------------+------------+------------+-------------+--> FAULT
+```
+
+Inputs are plain values (`line_m`, `depth_stable`, `fault_flags`, `battery_mv`), so
+every transition is unit-tested. A winch stall, a settle/measure timeout, a sensor
+fault or low battery forces `FAULT`; `STOP` or `ABORT` commands move directly to
+`RETRACTING`.
+
