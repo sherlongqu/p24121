@@ -118,3 +118,25 @@ every transition is unit-tested. A winch stall, a settle/measure timeout, a sens
 fault or low battery forces `FAULT`; `STOP` or `ABORT` commands move directly to
 `RETRACTING`.
 
+## 4. Software layering
+
+```mermaid
+flowchart TB
+    APP[main / mission / depth_service]
+    PROTO[telemetry / dji_link / nmea]
+    ALGO[depth_model / median / kalman / calibration]
+    HAL[platform interface]
+    HW[RV1103 Linux / host simulator]
+    APP --> PROTO
+    APP --> ALGO
+    APP --> HAL
+    PROTO --> ALGO
+    HAL --> HW
+```
+
+- `algorithms/` has no OS dependency and no heap allocation.
+- `firmware/` owns the 50 Hz loop, drivers and persistence.
+- `groundstation/` is an independent Python implementation of the same protocol;
+  there is no shared generated code, so a protocol change requires updating both
+  sides and both test suites (intentional cross-checking).
+
