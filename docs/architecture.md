@@ -150,3 +150,18 @@ flowchart TB
 | Link airtime | < 25 % at 5 Hz | Depth 34 B, GNSS 40 B, status 28 B, ACKs |
 | Payload power | 4.2 W typical | RV1103 1.1 W, radio 0.9 W (22 dBm), sensors 0.1 W, winch idle |
 
+## 6. Failure handling
+
+| Failure | Detection | Response |
+|---|---|---|
+| Pressure sensor NACK | 3 consecutive I2C errors | `FAULT_SENSOR`, stop winch, retract |
+| Air port blocked | Differential pressure implausible at surface | reject zero calibration, warn operator |
+| Winch stall | commanded motion, encoder delta < 1 cm for 1 s, current > 3 A | stop PWM, `FAULT_WINCH_STALL`, retract |
+| RF loss | no heartbeat/ACK for 3 s | continue mission autonomously, buffer 60 s, retract after measure |
+| RTK degradation | fix type < RTK float | keep depth valid, mark position quality, warn |
+| Main-loop stall | watchdog | reset payload; winch driver has hardware timeout |
+| Low battery | pack voltage < 21.0 V (6S) | abort after reaching surface, `FAULT_LOW_BATTERY` |
+
+The radio-loss behaviour is intentionally conservative: the payload finishes the
+current cast and retracts rather than hovering indefinitely.
+
