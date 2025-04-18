@@ -140,3 +140,13 @@ flowchart TB
   there is no shared generated code, so a protocol change requires updating both
   sides and both test suites (intentional cross-checking).
 
+## 5. Resource budget
+
+| Resource | Budget | Notes |
+|---|---|---|
+| RAM (payload app) | < 8 MB | 512-byte frame buffers, 256-sample ring, no malloc after init |
+| Flash | < 4 MB | Buildroot + app; algorithms ≈ 18 kB text |
+| CPU | < 12 % of one A7 | 20 Hz filtering is negligible; Qt runs on the ground |
+| Link airtime | < 25 % at 5 Hz | Depth 34 B, GNSS 40 B, status 28 B, ACKs |
+| Payload power | 4.2 W typical | RV1103 1.1 W, radio 0.9 W (22 dBm), sensors 0.1 W, winch idle |
+
