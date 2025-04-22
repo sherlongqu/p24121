@@ -165,3 +165,10 @@ flowchart TB
 The radio-loss behaviour is intentionally conservative: the payload finishes the
 current cast and retracts rather than hovering indefinitely.
 
+## 7. Repository conventions
+
+- C11, no compiler extensions in portable code; `-Werror -pedantic` in CI.
+- SI units internally: metres, pascals, seconds, degrees Celsius.
+- Wire protocol is little-endian; floats are IEEE-754 binary32.
+- Public headers are self-contained and include what they use.
+- Python targets 3.10+; Qt is optional for all tests.
