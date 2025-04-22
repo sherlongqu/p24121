@@ -1,2 +1,18 @@
 # Hardware
 
+## 1. Bill of materials
+
+| Ref | Part | Function | Key specification |
+|---|---|---|---|
+| U1 | Rockchip RV1103 | Payload computer | Cortex-A7 1.2 GHz + RISC-V, 64 MB DDR2, Linux |
+| U2 | TE MS5837-30BA | Water pressure | 30 bar absolute, 24-bit ΔΣ, 0.2 mbar resolution, ±2 mbar |
+| U3 | TE MS5837-30BA | Air reference | Same part, static port, common-mode rejection |
+| U4 | u-blox ZED-F9P | RTK GNSS | Multi-band, 1 cm + 1 ppm horizontal, PPS |
+| U5 | Semtech SX1262 | Radio | 868 MHz, GFSK 62.5 kbps, +22 dBm |
+| U6 | DRV8874 + AS5600 | Winch driver / encoder | 3 A peak, 12-bit magnetic encoder |
+| U7 | TPS54331 | 12 V → 5 V | 3 A buck |
+| U8 | TLV75733 | 5 V → 3.3 V | 1 A LDO, low noise |
+| J1 | USB-C | Service / debug | CDC-ACM console, firmware update |
+| J2 | 4-pin M12 | RTK antenna | U.FL to SMA, 3.3 V bias |
+| J3 | 2-pin M8 | Pressure sonde | Shielded, 1.5 m tether, IP68 |
+
