@@ -16,3 +16,24 @@
 | J2 | 4-pin M12 | RTK antenna | U.FL to SMA, 3.3 V bias |
 | J3 | 2-pin M8 | Pressure sonde | Shielded, 1.5 m tether, IP68 |
 
+## 2. Block diagram
+
+```
+            12 V pack
+               |
+        +------+------+
+        |  TPS54331   |---- 5 V ---+---- RV1103
+        +-------------+            |
+                                   +---- SX1262 PA
+                                   +---- ZED-F9P
+                                   +---- TLV75733 -- 3.3 V -- sensors, encoder
+
+  RV1103 --I2C1--> 0x76 water MS5837
+         --I2C1--> 0x77 air MS5837
+         --UART2--> ZED-F9P (NMEA, 115200 8N1) + PPS on GPIO1_A2
+         --UART3--> DJI MSDK bridge (460800 8N1)
+         --SPI0---> SX1262 (BUSY, DIO1, NSS, RESET)
+         --PWM0---> DRV8874 IN1/IN2
+         --GPIO---> encoder A/B (quadrature decoder in software)
+```
+
