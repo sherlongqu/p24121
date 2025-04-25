@@ -60,3 +60,19 @@ Do **not** seal the air sensor in the same cavity as the water sonde: the refere
 must see ambient static pressure. Both sensors are read back-to-back so that a
 pressure transient affects both samples within 2 ms.
 
+## 4. Winch and tether
+
+- 30 m braided Dyneema tether, 1.2 mm, 45 kg breaking load, with a 2-conductor
+  power/data pair and a strain member.
+- Spool diameter 38 mm, 12-bit encoder on the spool shaft; line length is computed
+  from encoder counts with a spool-fill compensation table.
+- Target line speed 0.8 m/s; acceleration limit 1.5 m/s²; software current limit 2.5 A.
+- The sonde is slightly buoyant (30 g) so it descends tail-first and the pressure
+  port stays clear.
+- A magnetic slip clutch protects the tether if the sonde snags.
+
+Line length is **not** used as the depth measurement. It is used only for winch
+control, stall detection and tether-tilt diagnostics. Depth always comes from the
+pressure sensor, so boat motion, tether stretch and spool geometry do not bias the
+result.
+
