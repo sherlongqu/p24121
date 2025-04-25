@@ -37,3 +37,26 @@
          --GPIO---> encoder A/B (quadrature decoder in software)
 ```
 
+## 3. Pressure ports
+
+The water sensor is potted in a POM sonde with a stainless M5 port and a
+hydrophobic PTFE membrane. The membrane passes pressure but blocks droplets and
+silt; it adds < 0.2 mbar at the 20 Hz sampling rate and is characterised during
+calibration. The sensor face is flush with the sonde body to avoid a stagnation
+pocket.
+
+The air sensor sits inside the avionics enclosure and is connected to a static port
+on the underside of the payload, away from propeller wash. A 300 mm length of
+3 mm ID tubing and a 10 cm³ damping volume form a first-order low-pass with a
+corner near 1.6 Hz. This attenuates rotor pressure pulses without delaying the
+common-mode reference significantly.
+
+```
+water:   [water] -> membrane -> MS5837-30BA -> tether -> I2C
+air:     [static port] -> 3 mm tube -> 10 cm3 volume -> MS5837-30BA
+```
+
+Do **not** seal the air sensor in the same cavity as the water sonde: the reference
+must see ambient static pressure. Both sensors are read back-to-back so that a
+pressure transient affects both samples within 2 ms.
+
