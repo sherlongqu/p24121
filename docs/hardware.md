@@ -76,3 +76,20 @@ control, stall detection and tether-tilt diagnostics. Depth always comes from th
 pressure sensor, so boat motion, tether stretch and spool geometry do not bias the
 result.
 
+## 5. GNSS and time
+
+The ZED-F9P is configured for 5 Hz `GGA` + `RMC` + `GSA` on UART2 and a 1 Hz PPS
+pulse. The RTK base station is a second F9P with a surveyed mark, connected to the
+ground station. Correction data are carried over the same AeroLink radio as RTCM3
+frames (type `0x20`), or over the ground station's network when available.
+
+- Horizontal accuracy: 0.01 m + 1 ppm (RTK fixed).
+- Vertical accuracy: 0.015 m + 1 ppm. Vertical position is used for bottom
+  elevation, not for depth.
+- Antenna offset from the sonde exit point is measured once (lever arm) and applied
+  in post-processing; during a cast the UAV holds position, so the offset is nearly
+  constant.
+- PPS is level-shifted to 3.3 V and captured on a GPIO edge; the timestamp is
+  converted to UTC using the NMEA time-of-day. The design targets < 100 µs
+  synchronisation to UTC, adequate for 20 Hz sampling.
+
