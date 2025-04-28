@@ -93,3 +93,14 @@ frames (type `0x20`), or over the ground station's network when available.
   converted to UTC using the NMEA time-of-day. The design targets < 100 µs
   synchronisation to UTC, adequate for 20 Hz sampling.
 
+## 6. Radio
+
+- SX1262, 868.0 MHz, GFSK, 62.5 kbps, 22 dBm conducted.
+- 50 Ω microstrip to an SMA connector; a 1/4-wave whip is used on the UAV and a
+  5 dBi omni on the ground station.
+- The radio module exposes a simple UART byte pipe. All framing, reliability and
+  fragmentation live on the RV1103 and in the ground station, so the radio can be
+  replaced without touching the protocol.
+- Listen-before-talk with a 2 ms RSSI threshold and random 0–20 ms backoff; the
+  link is half-duplex and command traffic has priority over telemetry.
+
