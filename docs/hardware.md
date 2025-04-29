@@ -104,3 +104,17 @@ frames (type `0x20`), or over the ground station's network when available.
 - Listen-before-talk with a 2 ms RSSI threshold and random 0–20 ms backoff; the
   link is half-duplex and command traffic has priority over telemetry.
 
+## 7. Power
+
+| Rail | Load | Typical | Peak |
+|---|---|---|---|
+| 12 V | winch | 0.2 A | 2.6 A |
+| 5 V | RV1103 + radio | 0.55 A | 0.9 A |
+| 3.3 V | sensors + GNSS | 0.18 A | 0.25 A |
+| Total | | 4.2 W | 36 W (winch peak) |
+
+A 6S 5 Ah pack powers the payload for approximately 4 h of surveying (without
+winch peaks). The winch has a separate 12 V feed and a 5 A fuse. An INA219 monitors
+pack voltage and current; low-voltage thresholds are configurable but default to
+21.0 V warning and 20.4 V abort.
+
