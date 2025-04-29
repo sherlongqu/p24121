@@ -118,3 +118,16 @@ winch peaks). The winch has a separate 12 V feed and a 5 A fuse. An INA219 monit
 pack voltage and current; low-voltage thresholds are configurable but default to
 21.0 V warning and 20.4 V abort.
 
+## 8. Mechanical and environmental
+
+- Enclosure: 120 × 80 × 45 mm, ASA, IP65, with a Gore vent.
+- Mass: 640 g payload + 210 g sonde + 180 g tether.
+- Operating temperature: 0–45 °C; the pressure sensors are compensated to 0–40 °C.
+- The sonde and tether are rated to 30 m. The 30 bar sensors cover the full
+  range with margin; a pin-compatible 2 bar variant can be fitted for shallow
+  work where the lower full-scale pressure gives slightly better noise. The
+  firmware auto-detects the variant from the PROM and applies the matching
+  compensation and scale.
+- EMC: the radio and winch driver are on separate ground returns; the pressure
+  sensor cable is shielded and the shield is tied at the enclosure end only.
+
