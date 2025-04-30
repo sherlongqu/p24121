@@ -131,3 +131,12 @@ pack voltage and current; low-voltage thresholds are configurable but default to
 - EMC: the radio and winch driver are on separate ground returns; the pressure
   sensor cable is shielded and the shield is tied at the enclosure end only.
 
+## 9. Bring-up checklist
+
+1. Verify 5 V and 3.3 V rails before inserting the RV1103 module.
+2. Confirm `i2cdetect -y 1` shows `0x76` and `0x77`.
+3. Check the ZED-F9P outputs GGA at 5 Hz and PPS at 1 Hz.
+4. Confirm the winch encoder counts up when paying out and down when retracting.
+5. Run a 30-minute link soak test at low power before the first flight.
+6. Perform a dry cast over land with the sonde in a bucket of known depth.
+7. Zero the depth offset at the surface and record the air pressure.
