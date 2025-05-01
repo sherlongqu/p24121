@@ -45,3 +45,8 @@ connects) and `--duration N` (exit after N seconds). The TCP port is read from
 The checked-in stubs return failures or zero motion. This is deliberate: an
 accidental target build cannot command the winch or transmit.
 
+## Timing
+
+- 20 Hz pressure sampling, 5 Hz DEPTH, 1 Hz GNSS/STATUS/HEARTBEAT.
+- Commands are ACKed and de-duplicated by sequence number.
+- Mission timers use `CLOCK_MONOTONIC`; telemetry timestamps use the UTC epoch.
