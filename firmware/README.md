@@ -30,3 +30,18 @@ connects) and `--duration N` (exit after N seconds). The TCP port is read from
 | `src/platform_host.c` | virtual winch/sensors + TCP radio |
 | `src/platform_rv1103.c` | target integration stubs (fail closed) |
 
+## Target integration
+
+`platform.h` is the only hardware boundary. Implement these calls in
+`platform_rv1103.c`:
+
+- `platform_i2c_transfer()` — `/dev/i2c-1`, addresses `0x76` (water) and `0x77`
+  (air);
+- `platform_sensor_read()` — read both MS5837s and return mbar/°C;
+- `platform_winch_*()` — PWM sysfs and quadrature encoder;
+- `platform_link_*()` — SX1262 byte pipe over UART;
+- `platform_epoch_us()` — PPS-disciplined UTC.
+
+The checked-in stubs return failures or zero motion. This is deliberate: an
+accidental target build cannot command the winch or transmit.
+
