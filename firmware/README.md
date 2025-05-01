@@ -15,3 +15,18 @@ The simulator accepts `--auto` (start a 12 m cast when the ground station
 connects) and `--duration N` (exit after N seconds). The TCP port is read from
 `AERODEPTH_PORT`, default 4353.
 
+## Layers
+
+| Path | Contents |
+|---|---|
+| `src/app.c` | control loop, command handling, telemetry scheduling |
+| `src/depth_service.c` | sensor sample → pipeline → wire sample |
+| `src/mission.c` | deploy/settle/measure/retract FSM |
+| `src/winch.c` | position PID, anti-windup, stall detection |
+| `src/telemetry.c` | COBS, CRC-16, frame and payload codecs |
+| `src/nmea.c` | GGA/RMC parsing |
+| `src/dji_link.c` | DJI bridge framing, state, time sync |
+| `src/ms5837.c` | pressure/temperature compensation (02BA and 30BA) |
+| `src/platform_host.c` | virtual winch/sensors + TCP radio |
+| `src/platform_rv1103.c` | target integration stubs (fail closed) |
+
