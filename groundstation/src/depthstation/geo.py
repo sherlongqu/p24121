@@ -61,3 +61,12 @@ def bottom_elevation_m(altitude_msl_m: float, depth_m: float) -> float:
     return altitude_msl_m - depth_m
 
 
+def distance_between_tracks_m(
+    track_a: Iterable[tuple[float, float]],
+    track_b: Iterable[tuple[float, float]],
+) -> float:
+    """Sum of point-wise distances; useful for repeatability checks."""
+    total = 0.0
+    for (lat1, lon1), (lat2, lon2) in zip(track_a, track_b):
+        total += haversine_m(lat1, lon1, lat2, lon2)
+    return total
