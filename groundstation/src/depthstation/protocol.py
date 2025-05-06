@@ -1,0 +1,19 @@
+"""AeroLink protocol implementation.
+
+This module is a byte-for-byte mirror of ``firmware/src/telemetry.c``. The C and
+Python test suites share a golden frame so a protocol change cannot silently
+diverge between the payload and the ground station.
+
+No Qt or serial imports live here; the module is safe to use headless and in
+unit tests.
+"""
+
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass
+from enum import IntEnum
+from typing import Iterable
+
+MAGIC = b"\xa5\x5a"
+VERSION = 1
