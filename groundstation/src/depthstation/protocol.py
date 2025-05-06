@@ -17,3 +17,6 @@ from typing import Iterable
 
 MAGIC = b"\xa5\x5a"
 VERSION = 1
+HEADER_SIZE = 9
+CRC_SIZE = 2
+MAX_PAYLOAD = 512
