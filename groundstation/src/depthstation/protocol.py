@@ -60,3 +60,40 @@ class Command(IntEnum):
     SET_SETTLE_TIME = 12
 
 
+class AckResult(IntEnum):
+    OK = 0
+    UNKNOWN_COMMAND = 1
+    INVALID_ARGUMENT = 2
+    BUSY = 3
+    HARDWARE_FAULT = 4
+    TIMEOUT = 255
+
+
+class MissionState(IntEnum):
+    IDLE = 0
+    ARMED = 1
+    DEPLOYING = 2
+    SETTLING = 3
+    MEASURING = 4
+    RETRACTING = 5
+    COMPLETE = 6
+    FAULT = 7
+
+
+class EventCode(IntEnum):
+    MISSION_STARTED = 1
+    DEPLOY_STARTED = 2
+    BOTTOM_REACHED = 3
+    DEPTH_STABLE = 4
+    MEASURE_COMPLETE = 5
+    RETRACT_STARTED = 6
+    MISSION_COMPLETE = 7
+    MISSION_ABORTED = 8
+    WINCH_STALL = 9
+    TIMEOUT = 10
+    LOW_BATTERY = 11
+    SENSOR_FAULT = 12
+    ZERO_CALIBRATED = 13
+    LINK_RESTORED = 14
+
+
