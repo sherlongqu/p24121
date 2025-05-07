@@ -27,3 +27,36 @@ STREAM_LIMIT = 600
 FLAG_ACK_REQUIRED = 0x01
 FLAG_RETRANSMIT = 0x02
 FLAG_PRIORITY = 0x04
+FLAG_SIMULATED = 0x08
+
+
+class MessageType(IntEnum):
+    HELLO = 0x01
+    HEARTBEAT = 0x02
+    DEPTH = 0x03
+    GNSS = 0x04
+    STATUS = 0x05
+    EVENT = 0x06
+    COMMAND = 0x10
+    ACK = 0x11
+    CONFIG = 0x12
+    CONFIG_ACK = 0x13
+    LOG = 0x20
+    RTCM = 0x21
+
+
+class Command(IntEnum):
+    START_MISSION = 1
+    STOP_MISSION = 2
+    DEPLOY = 3
+    RETRACT = 4
+    ZERO_CALIBRATE = 5
+    SET_SALINITY = 6
+    REQUEST_STATUS = 7
+    ABORT = 8
+    CLEAR_FAULT = 9
+    SET_TARGET_LINE = 10
+    SET_MEASURE_TIME = 11
+    SET_SETTLE_TIME = 12
+
+
