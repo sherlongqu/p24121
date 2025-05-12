@@ -97,3 +97,25 @@ class EventCode(IntEnum):
     LINK_RESTORED = 14
 
 
+class FixType(IntEnum):
+    NONE = 0
+    GPS = 1
+    DGPS = 2
+    PPS = 3
+    RTK_FIXED = 4
+    RTK_FLOAT = 5
+
+
+class DepthFlag(IntEnum):
+    STABLE = 0x0001
+    CALIBRATED = 0x0002
+    SENSOR_FAULT = 0x0004
+    OUTLIER_REJECTED = 0x0008
+    SIMULATED = 0x0010
+
+
+class ProtocolError(ValueError):
+    """Raised when a frame or payload is malformed."""
+
+
+@dataclass(frozen=True)
