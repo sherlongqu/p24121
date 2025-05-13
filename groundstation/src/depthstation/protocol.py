@@ -119,3 +119,27 @@ class ProtocolError(ValueError):
 
 
 @dataclass(frozen=True)
+class Frame:
+    type: int
+    flags: int
+    seq: int
+    payload: bytes
+
+
+@dataclass(frozen=True)
+class Hello:
+    version: int
+    build: int
+    device_id: int
+    capabilities: int
+
+
+@dataclass(frozen=True)
+class Heartbeat:
+    uptime_ms: int
+    mission_state: int
+    battery_mv: int
+    rssi_dbm: int
+
+
+@dataclass(frozen=True)
