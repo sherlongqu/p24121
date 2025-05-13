@@ -180,3 +180,24 @@ class Status:
 
 
 @dataclass(frozen=True)
+class Event:
+    timestamp_us: int
+    code: int
+    severity: int
+    argument: float
+
+
+@dataclass(frozen=True)
+class CommandMessage:
+    command_id: int
+    arg0: float = 0.0
+    arg1: float = 0.0
+
+
+@dataclass(frozen=True)
+class Ack:
+    acked_seq: int
+    result: int
+
+
+@dataclass(frozen=True)
