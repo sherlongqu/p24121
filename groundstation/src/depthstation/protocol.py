@@ -143,3 +143,40 @@ class Heartbeat:
 
 
 @dataclass(frozen=True)
+class DepthSample:
+    timestamp_us: int
+    depth_m: float
+    raw_depth_m: float
+    pressure_mbar: float
+    air_pressure_mbar: float
+    water_temp_c: float
+    quality: float
+    flags: int
+
+
+@dataclass(frozen=True)
+class GnssFix:
+    timestamp_us: int
+    latitude_deg: float
+    longitude_deg: float
+    altitude_msl_m: float
+    horizontal_accuracy_m: float
+    vertical_accuracy_m: float
+    fix_type: int
+    satellites: int
+
+
+@dataclass(frozen=True)
+class Status:
+    uptime_ms: int
+    mission_state: int
+    battery_mv: int
+    rssi_dbm: int
+    cpu_temp_c: int
+    samples: int
+    rejected: int
+    winch_line_m: float
+    error_flags: int
+
+
+@dataclass(frozen=True)
