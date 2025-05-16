@@ -295,3 +295,83 @@ def decode_frame(encoded: bytes) -> Frame:
                  payload=raw[HEADER_SIZE:HEADER_SIZE + payload_len])
 
 
+class FrameDecoder:
+    """Incremental 0x00-delimited frame decoder with resynchronisation."""
+
+    def __init__(self) -> None:
+        self._buffer = bytearray()
+        self.frame_count = 0
+        self.error_count = 0
+
+    def reset(self) -> None:
+        self._buffer.clear()
+
+    def feed(self, data: bytes) -> list[Frame]:
+        frames: list[Frame] = []
+        for byte in data:
+            if byte == 0:
+                if not self._buffer:
+                    continue
+                block = bytes(self._buffer)
+                self._buffer.clear()
+                try:
+                    frame = decode_frame(block)
+                except ProtocolError:
+                    self.error_count += 1
+                    continue
+                self.frame_count += 1
+                frames.append(frame)
+            else:
+                self._buffer.append(byte)
+                if len(self._buffer) > STREAM_LIMIT:
+                    self._buffer.clear()
+                    self.error_count += 1
+        return frames
+
+
+def pack_message(message: object) -> tuple[int, bytes]:
+    if isinstance(message, Hello):
+        return MessageType.HELLO, struct.pack("<HHII", message.version, message.build,
+                                              message.device_id, message.capabilities)
+    if isinstance(message, Heartbeat):
+        return MessageType.HEARTBEAT, struct.pack("<IBHbB", message.uptime_ms,
+                                                  message.mission_state,
+                                                  message.battery_mv,
+                                                  message.rssi_dbm, 0)
+    if isinstance(message, DepthSample):
+        return MessageType.DEPTH, struct.pack(
+            "<QffffffH", message.timestamp_us, message.depth_m, message.raw_depth_m,
+            message.pressure_mbar, message.air_pressure_mbar,
+            message.water_temp_c, message.quality, message.flags)
+    if isinstance(message, GnssFix):
+        return MessageType.GNSS, struct.pack(
+            "<QddfffBBH", message.timestamp_us, message.latitude_deg,
+            message.longitude_deg, message.altitude_msl_m,
+            message.horizontal_accuracy_m, message.vertical_accuracy_m,
+            message.fix_type, message.satellites, 0)
+    if isinstance(message, Status):
+        return MessageType.STATUS, struct.pack(
+            "<IBHbbIIfI3s", message.uptime_ms, message.mission_state,
+            message.battery_mv, message.rssi_dbm, message.cpu_temp_c,
+            message.samples, message.rejected, message.winch_line_m,
+            message.error_flags, b"\x00\x00\x00")
+    if isinstance(message, Event):
+        return MessageType.EVENT, struct.pack(
+            "<QHBBf", message.timestamp_us, message.code, message.severity, 0,
+            message.argument)
+    if isinstance(message, CommandMessage):
+        return MessageType.COMMAND, struct.pack("<Bff", int(message.command_id),
+                                                message.arg0, message.arg1)
+    if isinstance(message, Ack):
+        return MessageType.ACK, struct.pack("<HBB", message.acked_seq,
+                                            message.result, 0)
+    if isinstance(message, ConfigMessage):
+        return MessageType.CONFIG, struct.pack("<BBf", message.key, 0, message.value)
+    raise TypeError(f"cannot pack {type(message).__name__}")
+
+
+def encode_message(message: object, seq: int, flags: int = 0) -> bytes:
+    msg_type, payload = pack_message(message)
+    return encode_frame(msg_type, seq, payload, flags)
+
+
