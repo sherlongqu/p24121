@@ -240,3 +240,58 @@ def cobs_encode(data: bytes) -> bytes:
     output[code_index] = code
     return bytes(output)
 
+def cobs_decode(data: bytes) -> bytes:
+    output = bytearray()
+    index = 0
+    length = len(data)
+    while index < length:
+        code = data[index]
+        index += 1
+        if code == 0:
+            raise ProtocolError("zero code byte in COBS block")
+        end = index + code - 1
+        if end > length:
+            raise ProtocolError("truncated COBS block")
+        output.extend(data[index:end])
+        index = end
+        if code < 0xFF and index < length:
+            output.append(0)
+    return bytes(output)
+
+
+def encode_frame(msg_type: int, seq: int, payload: bytes, flags: int = 0) -> bytes:
+    if len(payload) > MAX_PAYLOAD:
+        raise ProtocolError("payload too large")
+    header = struct.pack("<2sBBBHH", MAGIC, VERSION, int(msg_type), flags & 0xFF,
+                         seq & 0xFFFF, len(payload))
+    body = header + payload
+    body += struct.pack("<H", crc16(body))
+    return cobs_encode(body) + b"\x00"
+
+
+def decode_frame(encoded: bytes) -> Frame:
+    """Decode one COBS block (without the trailing 0x00)."""
+    try:
+        raw = cobs_decode(encoded)
+    except ProtocolError:
+        raise
+    if len(raw) < HEADER_SIZE + CRC_SIZE:
+        raise ProtocolError("frame too short")
+    if raw[:2] != MAGIC:
+        raise ProtocolError("bad magic")
+    if raw[2] != VERSION:
+        raise ProtocolError(f"unsupported version {raw[2]}")
+    msg_type, flags, seq, payload_len = struct.unpack_from("<BBHH", raw, 3)
+    if payload_len > MAX_PAYLOAD:
+        raise ProtocolError("payload length out of range")
+    expected = HEADER_SIZE + payload_len + CRC_SIZE
+    if len(raw) != expected:
+        raise ProtocolError("length mismatch")
+    received = struct.unpack_from("<H", raw, HEADER_SIZE + payload_len)[0]
+    expected_crc = crc16(raw[:HEADER_SIZE + payload_len])
+    if received != expected_crc:
+        raise ProtocolError("CRC mismatch")
+    return Frame(type=msg_type, flags=flags, seq=seq,
+                 payload=raw[HEADER_SIZE:HEADER_SIZE + payload_len])
+
+
