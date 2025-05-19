@@ -375,3 +375,61 @@ def encode_message(message: object, seq: int, flags: int = 0) -> bytes:
     return encode_frame(msg_type, seq, payload, flags)
 
 
+def unpack_message(frame: Frame) -> object:
+    payload = frame.payload
+    if frame.type == MessageType.HELLO:
+        if len(payload) != 12:
+            raise ProtocolError("bad HELLO length")
+        return Hello(*struct.unpack("<HHII", payload))
+    if frame.type == MessageType.HEARTBEAT:
+        if len(payload) != 9:
+            raise ProtocolError("bad HEARTBEAT length")
+        uptime, state, battery, rssi, _ = struct.unpack("<IBHbB", payload)
+        return Heartbeat(uptime, state, battery, rssi)
+    if frame.type == MessageType.DEPTH:
+        if len(payload) != 34:
+            raise ProtocolError("bad DEPTH length")
+        return DepthSample(*struct.unpack("<QffffffH", payload))
+    if frame.type == MessageType.GNSS:
+        if len(payload) != 40:
+            raise ProtocolError("bad GNSS length")
+        values = list(struct.unpack("<QddfffBBH", payload))
+        values.pop()  # reserved
+        return GnssFix(*values)
+    if frame.type == MessageType.STATUS:
+        if len(payload) != 28:
+            raise ProtocolError("bad STATUS length")
+        values = list(struct.unpack("<IBHbbIIfI3s", payload))
+        values.pop()  # reserved
+        return Status(*values)
+    if frame.type == MessageType.EVENT:
+        if len(payload) != 16:
+            raise ProtocolError("bad EVENT length")
+        timestamp, code, severity, _reserved, argument = struct.unpack("<QHBBf", payload)
+        return Event(timestamp, code, severity, argument)
+    if frame.type == MessageType.COMMAND:
+        if len(payload) != 9:
+            raise ProtocolError("bad COMMAND length")
+        return CommandMessage(*struct.unpack("<Bff", payload))
+    if frame.type == MessageType.ACK:
+        if len(payload) != 4:
+            raise ProtocolError("bad ACK length")
+        acked, result, _reserved = struct.unpack("<HBB", payload)
+        return Ack(acked, result)
+    if frame.type == MessageType.CONFIG:
+        if len(payload) != 6:
+            raise ProtocolError("bad CONFIG length")
+        key, _reserved, value = struct.unpack("<BBf", payload)
+        return ConfigMessage(key, value)
+    raise ProtocolError(f"unknown message type 0x{frame.type:02X}")
+
+
+def iter_frames(data: bytes) -> Iterable[Frame]:
+    yield from FrameDecoder().feed(data)
+
+
+GOLDEN_DEPTH_FRAME = bytes.fromhex(
+    "09 A5 5A 01 03 01 34 12 22 01 07 60 0C BA 99 2A 06 09 1F 85 "
+    "45 41 7F 6A 46 41 01 07 0B 45 CD 4C 7D 44 01 08 8A 41 D7 A3 "
+    "70 3F 01 03 16 78 00"
+)
