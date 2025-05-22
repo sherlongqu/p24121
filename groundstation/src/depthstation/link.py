@@ -116,3 +116,11 @@ class CommandOutcome:
 
 
 @dataclass
+class _Pending:
+    msg_type: int
+    payload: bytes
+    seq: int
+    attempts: int
+    next_retry: float
+
+
