@@ -59,3 +59,60 @@ class TcpTransport:
         self._socket.sendall(data)
 
 
+class SerialTransport:
+    def __init__(self, port: str, baud: int = 115200) -> None:
+        self.port = port
+        self.baud = baud
+        self.name = f"serial://{port}@{baud}"
+        self._serial = None
+
+    def open(self) -> None:
+        try:
+            import serial  # type: ignore
+        except ImportError as exc:
+            raise RuntimeError("pyserial is required for serial links") from exc
+        self._serial = serial.Serial(self.port, self.baud, timeout=0.2)
+
+    def close(self) -> None:
+        if self._serial is not None:
+            try:
+                self._serial.close()
+            finally:
+                self._serial = None
+
+    def read(self, timeout: float = 0.2) -> bytes:
+        if self._serial is None:
+            return b""
+        return self._serial.read(4096)
+
+    def write(self, data: bytes) -> None:
+        if self._serial is None:
+            raise ConnectionError("not connected")
+        self._serial.write(data)
+
+
+@dataclass
+class LinkStats:
+    transport: str = ""
+    rx_frames: int = 0
+    tx_frames: int = 0
+    errors: int = 0
+    retries: int = 0
+    last_rx_us: int = 0
+    connected: bool = False
+
+    @property
+    def last_rx_age_s(self) -> float:
+        if self.last_rx_us == 0:
+            return float("inf")
+        return time.time() - self.last_rx_us / 1e6
+
+
+@dataclass
+class CommandOutcome:
+    seq: int
+    result: int
+    attempts: int
+
+
+@dataclass
