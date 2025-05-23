@@ -230,3 +230,67 @@ class MissionSession:
         return destination
 
 
+class Recorder:
+    """Append-only JSONL recording of raw AeroLink frames."""
+
+    FORMAT = "aerodepth-dslog"
+    VERSION = 1
+
+    def __init__(self, path: str | os.PathLike[str]) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._handle = self.path.open("w", encoding="utf-8")
+        header = {
+            "format": self.FORMAT,
+            "version": self.VERSION,
+            "created_us": int(time.time() * 1_000_000),
+        }
+        self._handle.write(json.dumps(header) + "\n")
+        self._handle.flush()
+
+    def write_frame(self, encoded_frame: bytes, direction: str = "rx",
+                    timestamp_us: int | None = None) -> None:
+        if timestamp_us is None:
+            timestamp_us = int(time.time() * 1_000_000)
+        record = {
+            "t": timestamp_us,
+            "dir": direction,
+            "frame": base64.b64encode(encoded_frame).decode("ascii"),
+        }
+        self._handle.write(json.dumps(record, separators=(",", ":")) + "\n")
+        self._handle.flush()
+
+    def close(self) -> None:
+        if not self._handle.closed:
+            self._handle.close()
+
+    def __enter__(self) -> "Recorder":
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        self.close()
+
+
+def read_dslog(path: str | os.PathLike[str]) -> Iterator[tuple[int, str, bytes]]:
+    source = Path(path)
+    with source.open("r", encoding="utf-8") as handle:
+        first = handle.readline()
+        if not first:
+            raise ValueError("empty recording")
+        header = json.loads(first)
+        if header.get("format") != Recorder.FORMAT:
+            raise ValueError("not an AeroDepth recording")
+        if header.get("version") != Recorder.VERSION:
+            raise ValueError(f"unsupported recording version {header.get('version')}")
+        for line_number, line in enumerate(handle, start=2):
+            line = line.strip()
+            if not line:
+                continue
+            record = json.loads(line)
+            try:
+                frame = base64.b64decode(record["frame"], validate=True)
+            except (KeyError, ValueError) as exc:
+                raise ValueError(f"bad frame at line {line_number}") from exc
+            yield int(record.get("t", 0)), str(record.get("dir", "rx")), frame
+
+
