@@ -46,3 +46,187 @@ class Sounding:
         return bool(self.flags & 0x0010)
 
 
+class MissionSession:
+    def __init__(self) -> None:
+        self.samples: list[Sounding] = []
+        self.events: list[tuple[int, Event]] = []
+        self.hello: Hello | None = None
+        self.status: Status | None = None
+        self.latest_gnss: GnssFix | None = None
+        self.recording_path: Path | None = None
+
+    def clear(self) -> None:
+        self.samples.clear()
+        self.events.clear()
+        self.hello = None
+        self.status = None
+        self.latest_gnss = None
+
+    def add_hello(self, hello: Hello) -> None:
+        self.hello = hello
+
+    def add_status(self, status: Status) -> None:
+        self.status = status
+
+    def add_gnss(self, fix: GnssFix) -> None:
+        self.latest_gnss = fix
+
+    def add_event(self, timestamp_us: int, event: Event) -> None:
+        self.events.append((timestamp_us, event))
+
+    def add_depth(self, sample: DepthSample) -> Sounding:
+        gnss = self.latest_gnss
+        sounding = Sounding(
+            timestamp_us=sample.timestamp_us,
+            depth_m=sample.depth_m,
+            raw_depth_m=sample.raw_depth_m,
+            pressure_mbar=sample.pressure_mbar,
+            air_pressure_mbar=sample.air_pressure_mbar,
+            water_temp_c=sample.water_temp_c,
+            quality=sample.quality,
+            flags=sample.flags,
+            latitude_deg=gnss.latitude_deg if gnss else None,
+            longitude_deg=gnss.longitude_deg if gnss else None,
+            altitude_msl_m=gnss.altitude_msl_m if gnss else None,
+            fix_type=gnss.fix_type if gnss else 0,
+        )
+        self.samples.append(sounding)
+        return sounding
+
+    @property
+    def last_sounding(self) -> Sounding | None:
+        return self.samples[-1] if self.samples else None
+
+    @property
+    def duration_s(self) -> float:
+        if len(self.samples) < 2:
+            return 0.0
+        return (self.samples[-1].timestamp_us - self.samples[0].timestamp_us) / 1e6
+
+    @property
+    def max_depth_m(self) -> float:
+        return max((sample.depth_m for sample in self.samples), default=0.0)
+
+    @property
+    def mean_depth_m(self) -> float:
+        if not self.samples:
+            return 0.0
+        return sum(sample.depth_m for sample in self.samples) / len(self.samples)
+
+    @property
+    def fixed_point_count(self) -> int:
+        return sum(1 for sample in self.samples if sample.fix_type == 4)
+
+    @property
+    def track_distance_m(self) -> float:
+        points = [(sample.latitude_deg, sample.longitude_deg)
+                  for sample in self.samples
+                  if sample.latitude_deg is not None
+                  and sample.longitude_deg is not None]
+        return geo.track_length_m(points)
+
+    @property
+    def station_count(self) -> int:
+        positions = {(round(sample.latitude_deg, 5), round(sample.longitude_deg, 5))
+                     for sample in self.samples
+                     if sample.latitude_deg is not None
+                     and sample.longitude_deg is not None}
+        return len(positions)
+
+    def summary(self) -> dict:
+        return {
+            "samples": len(self.samples),
+            "duration_s": round(self.duration_s, 2),
+            "max_depth_m": round(self.max_depth_m, 3),
+            "mean_depth_m": round(self.mean_depth_m, 3),
+            "track_distance_m": round(self.track_distance_m, 2),
+            "stations": self.station_count,
+            "rtk_fixed_samples": self.fixed_point_count,
+            "events": len(self.events),
+            "device_id": f"0x{self.hello.device_id:08X}" if self.hello else None,
+            "firmware": (f"{self.hello.version >> 8}.{self.hello.version & 0xFF}"
+                         f".{self.hello.build}" if self.hello else None),
+        }
+
+    def default_filename(self, prefix: str = "mission") -> str:
+        stamp = datetime.now(tz=timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        return f"{prefix}_{stamp}"
+
+    def to_csv(self, path: str | os.PathLike[str]) -> Path:
+        destination = Path(path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow([
+                "timestamp_utc", "timestamp_us", "latitude_deg", "longitude_deg",
+                "altitude_msl_m", "fix_type", "depth_m", "raw_depth_m",
+                "pressure_mbar", "air_pressure_mbar", "water_temp_c", "quality",
+                "flags", "stable", "simulated",
+            ])
+            for sample in self.samples:
+                writer.writerow([
+                    utc_iso(sample.timestamp_us), sample.timestamp_us,
+                    "" if sample.latitude_deg is None else f"{sample.latitude_deg:.9f}",
+                    "" if sample.longitude_deg is None else f"{sample.longitude_deg:.9f}",
+                    "" if sample.altitude_msl_m is None else f"{sample.altitude_msl_m:.3f}",
+                    sample.fix_type, f"{sample.depth_m:.4f}",
+                    f"{sample.raw_depth_m:.4f}", f"{sample.pressure_mbar:.3f}",
+                    f"{sample.air_pressure_mbar:.3f}", f"{sample.water_temp_c:.3f}",
+                    f"{sample.quality:.3f}", sample.flags,
+                    int(sample.stable), int(sample.simulated),
+                ])
+        return destination
+
+    def to_geojson(self, path: str | os.PathLike[str]) -> Path:
+        destination = Path(path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        positioned = [sample for sample in self.samples
+                      if sample.latitude_deg is not None
+                      and sample.longitude_deg is not None]
+        features = []
+        if len(positioned) >= 2:
+            features.append({
+                "type": "Feature",
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[sample.longitude_deg, sample.latitude_deg]
+                                    for sample in positioned],
+                },
+                "properties": {"kind": "track"},
+            })
+        for index, sample in enumerate(positioned):
+            properties = {
+                "kind": "sounding",
+                "index": index,
+                "timestamp_utc": utc_iso(sample.timestamp_us),
+                "depth_m": round(sample.depth_m, 4),
+                "raw_depth_m": round(sample.raw_depth_m, 4),
+                "water_temp_c": round(sample.water_temp_c, 3),
+                "quality": round(sample.quality, 3),
+                "fix_type": sample.fix_type,
+                "stable": sample.stable,
+            }
+            if sample.altitude_msl_m is not None:
+                properties["water_surface_elevation_m"] = round(sample.altitude_msl_m, 3)
+                properties["bottom_elevation_m"] = round(
+                    geo.bottom_elevation_m(sample.altitude_msl_m, sample.depth_m), 3)
+            features.append({
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": [sample.longitude_deg, sample.latitude_deg],
+                },
+                "properties": properties,
+            })
+        collection = {
+            "type": "FeatureCollection",
+            "features": features,
+            "properties": {
+                "generator": "AeroDepth ground station",
+                "summary": self.summary(),
+            },
+        }
+        destination.write_text(json.dumps(collection, indent=2), encoding="utf-8")
+        return destination
+
+
