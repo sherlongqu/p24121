@@ -294,3 +294,46 @@ def read_dslog(path: str | os.PathLike[str]) -> Iterator[tuple[int, str, bytes]]
             yield int(record.get("t", 0)), str(record.get("dir", "rx")), frame
 
 
+class ReplayTransport:
+    """Transport that replays a .dslog recording at its original pace."""
+
+    def __init__(self, path: str | os.PathLike[str], speed: float = 1.0) -> None:
+        self.path = Path(path)
+        self.speed = max(0.0, float(speed))
+        self.name = f"replay:{self.path.name}"
+        self._frames: list[tuple[int, bytes]] = []
+        self._index = 0
+        self._start_wall = 0.0
+        self._start_log = 0
+        self.finished = False
+        for timestamp_us, direction, frame in read_dslog(self.path):
+            if direction == "rx":
+                self._frames.append((timestamp_us, frame))
+
+    def open(self) -> None:
+        self._index = 0
+        self._start_wall = time.monotonic()
+        self._start_log = self._frames[0][0] if self._frames else 0
+        self.finished = False
+
+    def close(self) -> None:
+        pass
+
+    def read(self, timeout: float = 0.2) -> bytes:
+        if self._index >= len(self._frames):
+            self.finished = True
+            time.sleep(min(timeout, 0.05))
+            return b""
+        timestamp_us, frame = self._frames[self._index]
+        if self.speed > 0.0:
+            target = self._start_wall + (timestamp_us - self._start_log) / 1e6 / self.speed
+            delay = target - time.monotonic()
+            if delay > 0.0:
+                time.sleep(min(delay, timeout))
+                if delay > timeout:
+                    return b""
+        self._index += 1
+        return frame
+
+    def write(self, data: bytes) -> None:
+        pass
