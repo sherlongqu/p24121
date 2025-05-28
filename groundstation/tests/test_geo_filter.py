@@ -58,3 +58,5 @@ class FilterTest(unittest.TestCase):
             median_filter([1.0], 0)
 
 
+if __name__ == "__main__":
+    unittest.main()
