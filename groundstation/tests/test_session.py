@@ -78,3 +78,32 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(self.session.summary()["samples"], 0)
 
 
+class RecorderTest(unittest.TestCase):
+    def test_roundtrip(self):
+        encoded = p.encode_message(make_depth(1, 3.5), 9)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mission.dslog"
+            with Recorder(path) as recorder:
+                recorder.write_frame(encoded, "rx", 1735689600200000)
+                recorder.write_frame(b"\x01\x01\x00", "tx", 1735689600300000)
+            records = list(read_dslog(path))
+            self.assertEqual(len(records), 2)
+            self.assertEqual(records[0][2], encoded)
+            self.assertEqual(records[1][1], "tx")
+
+            replay = ReplayTransport(path, speed=0)
+            replay.open()
+            frame = replay.read()
+            self.assertEqual(frame, encoded)
+            replay.close()
+
+    def test_bad_header(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bad.dslog"
+            path.write_text('{"format":"other"}\n', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                list(read_dslog(path))
+
+
+if __name__ == "__main__":
+    unittest.main()
