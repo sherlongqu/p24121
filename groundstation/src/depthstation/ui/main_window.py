@@ -55,3 +55,14 @@ EVENT_NAMES = {
     10: "timeout", 11: "low battery", 12: "sensor fault",
     13: "zero calibrated", 14: "link restored",
 }
+FIX_NAMES = {0: "NO FIX", 1: "GPS", 2: "DGPS", 3: "PPS", 4: "RTK FIXED",
+             5: "RTK FLOAT"}
+ACK_NAMES = {0: "OK", 1: "unknown command", 2: "invalid argument", 3: "busy",
+             4: "hardware fault", 255: "timeout"}
+ERROR_BITS = [
+    (0x0001, "water sensor"), (0x0002, "air sensor"), (0x0004, "winch stall"),
+    (0x0008, "winch encoder"), (0x0010, "RTK"), (0x0020, "radio"),
+    (0x0040, "low battery"), (0x0080, "watchdog"), (0x0100, "calibration"),
+]
+
+
