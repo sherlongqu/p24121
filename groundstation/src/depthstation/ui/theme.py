@@ -7,3 +7,6 @@ from PyQt6.QtWidgets import QApplication
 
 BACKGROUND = "#08101d"
 SURFACE = "#0f1a2b"
+SURFACE_ALT = "#142238"
+BORDER = "#22334f"
+TEXT = "#e6edf7"
