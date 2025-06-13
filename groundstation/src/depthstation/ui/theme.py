@@ -16,3 +16,5 @@ ACCENT_DARK = "#0e7490"
 GOOD = "#34d399"
 WARNING = "#fbbf24"
 DANGER = "#f87171"
+GRID = "#1b2a42"
+
