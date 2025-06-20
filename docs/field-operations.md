@@ -16,3 +16,14 @@
 - [ ] Battery packs charged; payload voltage > 24.5 V; winch fuse present.
 - [ ] Tether inspected for cuts, abrasion and salt crystals; sonde membrane clean.
 
+## 2. Site setup
+
+1. Place the RTK base on a surveyed or averaged mark with a clear sky view. Let it
+   average for at least 5 minutes.
+2. Connect the base to the ground station (USB or network) and confirm RTCM
+   corrections are flowing.
+3. Erect the ground-station antenna 2 m above ground, away from metal.
+4. Record the site name, water body, salinity (or conductivity), wind and wave
+   conditions in the mission notes.
+5. Measure the air pressure and water surface temperature at the launch point.
+
