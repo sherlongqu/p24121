@@ -42,3 +42,30 @@
 If the air pressure varies more than 1 mbar at hover, move the static port or add
 damping; do not launch.
 
+## 4. Mission
+
+1. Fly to the station and hold position at 8–15 m AGL. The sonde should be clear of
+   the ground and rotor wash.
+2. Confirm RTK fixed and depth near zero.
+3. Press **Start mission**. The payload deploys to the configured line length
+   (default 12 m) at 0.8 m/s.
+4. Watch `DEPTH`, `STATUS` and the event log. Expected sequence:
+   `mission started` → `deploy started` → `bottom reached` → `depth stable` →
+   `measurement complete` → `retract started` → `mission complete`.
+5. If the depth curve flattens before the target line, the sonde has reached the
+   bottom. That is normal; the line target is a maximum, not a requirement.
+6. On completion, confirm the sonde is fully retracted before moving to the next
+   station.
+7. Repeat at 10–30 m spacing. The ground station keeps every sample with its RTK
+   position; no manual station numbering is required.
+
+### Abort
+
+| Situation | Action |
+|---|---|
+| Winch stall / tether snag | **Abort** (stops PWM, latches fault); do not fly away |
+| Link loss | Payload finishes the cast and retracts autonomously; re-establish link |
+| Wind > 8 m/s or waves > 0.4 m | Stop mission, retract, land |
+| Low battery warning | Stop mission, retract, land immediately |
+| Depth suddenly > 1 m deeper than expected | Stop, retract, inspect sonde and air port |
+
