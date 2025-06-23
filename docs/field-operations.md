@@ -27,3 +27,18 @@
    conditions in the mission notes.
 5. Measure the air pressure and water surface temperature at the launch point.
 
+## 3. Pre-flight
+
+| Step | Expected |
+|---|---|
+| Power payload, wait 30 s | HELLO + HEARTBEAT at 1 Hz |
+| Ground station connect | link up, fix type 4, battery > 24 V |
+| Sonde dry, zero | depth within ±0.02 m |
+| Deploy 1 m over land, sonde in bucket | depth ≈ 1.00 m ± 0.02 m |
+| Retract | line returns to < 0.2 m, no stall |
+| Arm mission | state ARMED |
+| Check propeller wash effect | air pressure variation < 0.5 mbar at hover |
+
+If the air pressure varies more than 1 mbar at hover, move the static port or add
+damping; do not launch.
+
