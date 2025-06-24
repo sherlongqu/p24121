@@ -69,3 +69,13 @@ damping; do not launch.
 | Low battery warning | Stop mission, retract, land immediately |
 | Depth suddenly > 1 m deeper than expected | Stop, retract, inspect sonde and air port |
 
+## 5. After the flight
+
+- Retract, power down the winch, then the payload.
+- Rinse the sonde and tether with fresh water; dry the pressure port; do not poke
+  the membrane.
+- Export the `.dslog`, CSV and GeoJSON from the ground station. Files are written
+  with UTC timestamps in the name.
+- Record the calibration check: sonde in a bucket of known depth before packing.
+- Recharge and balance the packs; inspect the tether and spool.
+
