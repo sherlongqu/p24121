@@ -79,3 +79,17 @@ damping; do not launch.
 - Record the calibration check: sonde in a bucket of known depth before packing.
 - Recharge and balance the packs; inspect the tether and spool.
 
+## 6. Ground-station controls
+
+| Control | Effect |
+|---|---|
+| Connect | Opens serial/TCP link and starts HELLO/heartbeat monitoring |
+| Start mission | `START_MISSION` with target line and measure time |
+| Stop | `STOP_MISSION`, controlled retract |
+| Abort | `ABORT`, immediate stop + fault latch |
+| Deploy / Retract | Manual winch jog (used for pre-flight checks) |
+| Zero | `ZERO_CALIBRATE` at the current depth |
+| Salinity | Sets density correction |
+| Export | CSV (samples) and GeoJSON (track + soundings) |
+| Replay | Loads a `.dslog` without hardware |
+
