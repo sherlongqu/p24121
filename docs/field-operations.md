@@ -93,3 +93,25 @@ damping; do not launch.
 | Export | CSV (samples) and GeoJSON (track + soundings) |
 | Replay | Loads a `.dslog` without hardware |
 
+## 7. Troubleshooting
+
+**No HELLO.** Check radio power, baud rate (115200), antenna, and that the payload
+application is running. The simulator listens on TCP 4353.
+
+**Frames arrive but CRC errors are high.** Reduce air rate to 38.4 kbps, check the
+antenna VSWR, and keep the ground antenna away from the laptop and metal.
+
+**Depth stays at zero.** The sonde is not submerged, the membrane is blocked, or
+the gauge pressure is negative because the air reference is above water pressure
+(e.g. sonde lifted out). Check raw pressure in the diagnostics panel.
+
+**Depth is noisy at the surface.** Normal wave action. The median/Kalman output
+should stay within ±0.03 m; if not, increase the median window in config.
+
+**Winch stalls at the bottom.** The sonde may be embedded in soft sediment. Stop,
+retract slowly; do not pay out more line. The pressure reading is still valid if
+the sonde is stationary.
+
+**Mission does not leave SETTLING.** Stability requires 2 s below 0.05 m/s. Check
+tether motion and the stability threshold; the FSM times out after 15 s and raises
+`FAULT_TIMEOUT`.
