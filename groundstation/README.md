@@ -34,3 +34,14 @@ The window has live depth and quality, a track map in local east/north metres, a
 sounding table, an event log and mission summary. Live sessions are recorded to
 `recordings/*.dslog`; CSV and GeoJSON are exported from the toolbar.
 
+## Architecture
+
+| Module | Responsibility |
+|---|---|
+| `protocol.py` | AeroLink COBS/CRC framing and typed payloads |
+| `link.py` | TCP/serial transports, reader thread, command ACK/retry |
+| `session.py` | Mission model, `.dslog` recorder/replay, CSV/GeoJSON export |
+| `filter.py` | Offline median + Kalman reference implementation |
+| `geo.py` | Local ENU projection and distance helpers |
+| `ui/` | Qt widgets; imported only by `app.py` |
+
