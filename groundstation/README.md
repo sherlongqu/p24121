@@ -45,3 +45,8 @@ sounding table, an event log and mission summary. Live sessions are recorded to
 | `geo.py` | Local ENU projection and distance helpers |
 | `ui/` | Qt widgets; imported only by `app.py` |
 
+## Tests
+
+```bash
+make test
+```
