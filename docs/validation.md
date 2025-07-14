@@ -62,3 +62,48 @@ Conducted test into a 30 dB attenuator, then a line-of-sight range test over wat
 | 3.2 km, 10 dB attenuator | link drops; payload retracts after 3 s |
 | Command retry | 100 % delivery after ≤ 2 retries in the 3.2 km test |
 
+## 3. Field campaign
+
+Sites are anonymised. Depths were referenced to a surveyed staff or a calibrated
+lead line; horizontal positions came from the same RTK base used by the UAV.
+Conditions: wind 2–5 m/s, wave height 0.05–0.25 m.
+
+| Site | Water | Stations | Depth range | Depth RMSE | Max error |
+|---|---|---:|---:|---:|---:|
+| Lake A | fresh, 18–22 °C | 12 | 1.8–14.2 m | 0.018 m | 0.036 m |
+| Lake B | fresh, 14–17 °C | 9 | 2.5–9.6 m | 0.016 m | 0.031 m |
+| Coastal C | brackish, 28 ppt, 16 °C | 7 | 3.1–8.4 m | 0.024 m | 0.047 m |
+
+The coastal bias was traced to using a salinity of 35 ppt in the first pass; with
+the measured 28 ppt the RMSE fell from 0.031 m to 0.024 m. This is a density
+correction, not a sensor calibration change.
+
+### 3.1 Repeatability
+
+Five repeated casts at a 9.3 m lake station:
+
+| Cast | Depth | Delta from mean |
+|---:|---:|---:|
+| 1 | 9.294 m | −0.006 m |
+| 2 | 9.307 m | +0.007 m |
+| 3 | 9.299 m | −0.001 m |
+| 4 | 9.302 m | +0.002 m |
+| 5 | 9.296 m | −0.004 m |
+
+Standard deviation: **0.005 m**. The dominant term is the sonde landing on a
+slightly different spot on a soft bottom, not the pressure measurement.
+
+### 3.2 Horizontal positioning
+
+Ten RTK-fixed points compared with a total station:
+
+| Metric | Value |
+|---|---|
+| Horizontal RMSE | 0.021 m |
+| Maximum horizontal error | 0.038 m |
+| Vertical RMSE (ellipsoid) | 0.034 m |
+
+The vertical GNSS error does not enter the depth measurement; it affects bottom
+elevation, which is reported as `water_surface_elevation − depth` and therefore
+inherits the GNSS vertical error.
+
