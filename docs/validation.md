@@ -107,3 +107,18 @@ The vertical GNSS error does not enter the depth measurement; it affects bottom
 elevation, which is reported as `water_surface_elevation − depth` and therefore
 inherits the GNSS vertical error.
 
+## 4. Robustness tests
+
+| Test | Injection | Result |
+|---|---|---|
+| Single pressure spike | +5 m for one sample | rejected; output moves < 0.01 m |
+| Five-sample spike | +5 m for 5 samples | filter re-acquires within 0.8 s |
+| Air-port step | +3 mbar step | output moves 0.03 m, recovers in 4 s |
+| Wave noise | 0.08 m amplitude, 0.5 Hz | output ripple < 0.012 m |
+| Descent rate | 0.8 m/s | lag 0.04 m, no overshoot at bottom |
+| CRC corruption | 1 bit per 100 frames | 100 % detected, no false frames |
+| Stream garbage | 1 kB random bytes | resynchronised on next delimiter |
+| Command duplication | same seq sent 5 times | executed once, 5 ACKs |
+| Winch stall | current step at 2.7 A | fault in < 1 s, PWM off |
+| Link loss | disconnect at bottom | measures, retracts, completes |
+
