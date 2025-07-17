@@ -137,3 +137,15 @@ inherits the GNSS vertical error.
 - The synthetic data included here is for software validation only and must not be
   presented as field data.
 
+## 6. Reproducing the software checks
+
+```bash
+make test                 # all unit and protocol tests
+make sanitize             # UBSan on the algorithm suite
+make -C firmware sim      # host payload
+PYTHONPATH=groundstation/src python3 -m depthstation --replay data/sample_mission.dslog
+```
+
+The integration test starts the simulator on an ephemeral port, connects with the
+real Python link layer, sends `START_MISSION`, and checks that DEPTH frames arrive
+and the mission reaches `COMPLETE`.
