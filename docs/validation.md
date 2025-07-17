@@ -122,3 +122,18 @@ inherits the GNSS vertical error.
 | Winch stall | current step at 2.7 A | fault in < 1 s, PWM off |
 | Link loss | disconnect at bottom | measures, retracts, completes |
 
+## 5. Limitations
+
+- The current build uses the 30 bar sensor and a 30 m tether. The 2 bar variant is
+  supported for shallow work but must be recalibrated; it is limited to about
+  10 m absolute depth.
+- Salinity is a manual input. An inline conductivity sensor is a future revision.
+- The tether-tilt correction is diagnostic only; depth is measured directly and
+  does not depend on it.
+- The four-term fit is valid over 0–40 °C and 0–30 m; extrapolation is not
+  supported.
+- Field results were collected with the UAV hovering; moving surveys (e.g. a boat)
+  would require a different stability criterion.
+- The synthetic data included here is for software validation only and must not be
+  presented as field data.
+
