@@ -1,0 +1,2 @@
+[console_scripts]
+aerodepth-gs = depthstation.app:main
