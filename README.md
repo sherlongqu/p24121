@@ -26,3 +26,35 @@ p24121/
 └── scripts/          developer helpers
 ```
 
+## System overview
+
+```mermaid
+flowchart LR
+    subgraph UAV["UAV payload"]
+        W[Water pressure port<br/>MS5837-30BA] --> RV[RV1103<br/>Linux payload computer]
+        A[Static air port<br/>MS5837-30BA] --> RV
+        RTK[ZED-F9P RTK<br/>NMEA + PPS] --> RV
+        DJI[DJI MSDK / PSDK link<br/>attitude + flight state] --> RV
+        RV --> WINCH[Tether winch<br/>encoder + BLDC]
+        RV --> RADIO[SX1262<br/>868 MHz]
+    end
+    RADIO <-->|AeroLink<br/>COBS + CRC-16 + ACK| GS[Ground station<br/>PyQt6]
+    GS --> OPERATOR[Mission operator]
+```
+
+A mission is simple and repeatable:
+
+1. The UAV holds position over a survey point using RTK.
+2. The winch pays out the sonde; the pressure port is submerged and descends.
+3. The differential pressure between the water port and the static air port gives
+   gauge pressure. After temperature and density compensation this becomes depth.
+4. A median filter removes wave spikes, then a 2-state Kalman filter estimates depth
+   and vertical velocity. Bottom contact is declared when the estimate is stable.
+5. Depth, RTK position, water temperature and quality flags are streamed to the
+   ground station at 5 Hz. The operator can export CSV/GeoJSON immediately.
+
+The second, airborne pressure sensor is important: rotor downwash modulates local
+static pressure, so using a fixed 1013.25 mbar reference would inject metre-scale
+errors. Measuring both ports with identical sensors and filtering the difference
+removes most of that common-mode noise.
+
