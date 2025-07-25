@@ -58,3 +58,21 @@ static pressure, so using a fixed 1013.25 mbar reference would inject metre-scal
 errors. Measuring both ports with identical sensors and filtering the difference
 removes most of that common-mode noise.
 
+## Highlights
+
+- **Differential pressure depth model** with UNESCO freshwater density, salinity
+  correction and a fitted four-term pressure/temperature compensation.
+- **Robust estimator**: windowed median filter, gated 2-state Kalman filter,
+  innovation-based outlier rejection, automatic re-acquisition and a stability
+  detector used by the mission state machine.
+- **Deterministic C11 algorithms** with no dynamic allocation; the same sources are
+  compiled into the firmware and into the PC unit-test binary.
+- **Custom link layer**: COBS framing, CRC-16/CCITT, sequence tracking, command
+  acknowledgements and retries, designed for half-duplex 868 MHz radios.
+- **Mission state machine** covering deploy, settle, measure, retract, abort, stall
+  and low-battery paths, unit-tested without hardware.
+- **Host simulator** that speaks the real protocol over TCP, so the ground station
+  can be developed and demonstrated without a UAV.
+- **PyQt6 ground station** with live depth/time and track views, mission controls,
+  event log, `.dslog` recording, replay and CSV/GeoJSON export.
+
