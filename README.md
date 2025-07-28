@@ -76,3 +76,30 @@ removes most of that common-mode noise.
 - **PyQt6 ground station** with live depth/time and track views, mission controls,
   event log, `.dslog` recording, replay and CSV/GeoJSON export.
 
+## Quick start
+
+Requirements: a C11 compiler, GNU Make, Python 3.10+. The GUI additionally needs
+PyQt6; the core tests do not.
+
+```bash
+# 1. Compile algorithms and firmware, run every unit test
+make test
+
+# 2. Start the payload simulator (TCP 127.0.0.1:4353)
+make sim
+
+# 3. In a second terminal, start the ground station
+python3 -m venv .venv
+.venv/bin/pip install -e 'groundstation[gui]'
+PYTHONPATH=groundstation/src .venv/bin/python -m depthstation --tcp 127.0.0.1:4353
+```
+
+Click **Start mission** in the ground station. The simulator deploys the virtual
+winch to 12 m, injects waves and sensor noise, settles, measures for five seconds,
+then retracts. With no GUI, the replay path is also useful:
+
+```bash
+PYTHONPATH=groundstation/src .venv/bin/python -m depthstation \
+    --replay data/sample_mission.dslog
+```
+
