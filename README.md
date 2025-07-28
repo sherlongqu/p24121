@@ -103,3 +103,19 @@ PYTHONPATH=groundstation/src .venv/bin/python -m depthstation \
     --replay data/sample_mission.dslog
 ```
 
+## Build and test targets
+
+| Command | What it does |
+|---|---|
+| `make test` | Algorithms, firmware logic and ground-station core tests |
+| `make -C algorithms test` | Portable C algorithm suite |
+| `make -C firmware test` | Protocol, NMEA, mission, winch and depth-service tests |
+| `make -C firmware sim` | Host build of the complete payload application |
+| `make -C firmware run` | Run the payload simulator on TCP port 4353 |
+| `make -C groundstation test` | Ground-station unit tests (stdlib `unittest`) |
+| `make -C groundstation run` | Launch the PyQt6 application |
+| `make sanitize` | Algorithm tests under UBSan |
+
+The C code is built with `-Wall -Wextra -Werror -pedantic`. The CI workflow runs
+the same commands on Ubuntu.
+
