@@ -119,3 +119,12 @@ PYTHONPATH=groundstation/src .venv/bin/python -m depthstation \
 The C code is built with `-Wall -Wextra -Werror -pedantic`. The CI workflow runs
 the same commands on Ubuntu.
 
+## Interface documentation
+
+- [Architecture and timing](docs/architecture.md)
+- [Hardware and interfaces](docs/hardware.md)
+- [AeroLink protocol specification](docs/protocol.md)
+- [Depth calibration procedure](docs/calibration.md)
+- [Field operations guide](docs/field-operations.md)
+- [Validation summary](docs/validation.md)
+
