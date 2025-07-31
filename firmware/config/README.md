@@ -2,7 +2,8 @@
 
 `calibration.json` is the reference copy of the depth calibration. The payload
 uses the coefficients in `include/calibration_default.h` so a build cannot start
-with an unverified runtime file; `scripts/fit_calibration.py` writes both formats.
+with an unverified runtime file. `scripts/fit_calibration.py` writes the JSON;
+copy the four fitted coefficients into the header before building.
 
 To apply a new calibration:
 

@@ -143,7 +143,8 @@ inherits the GNSS vertical error.
 make test                 # all unit and protocol tests
 make sanitize             # UBSan on the algorithm suite
 make -C firmware sim      # host payload
-PYTHONPATH=groundstation/src python3 -m depthstation --replay data/sample_mission.dslog
+PYTHONPATH=groundstation/src .venv/bin/python -m depthstation \
+    --replay data/sample_mission.dslog
 ```
 
 The integration test starts the simulator on an ephemeral port, connects with the

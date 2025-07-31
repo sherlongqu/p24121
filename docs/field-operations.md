@@ -113,5 +113,5 @@ retract slowly; do not pay out more line. The pressure reading is still valid if
 the sonde is stationary.
 
 **Mission does not leave SETTLING.** Stability requires 2 s below 0.05 m/s. Check
-tether motion and the stability threshold; the FSM times out after 15 s and raises
+tether motion and the stability threshold; the FSM times out after 20 s and raises
 `FAULT_TIMEOUT`.
