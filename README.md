@@ -128,3 +128,21 @@ the same commands on Ubuntu.
 - [Field operations guide](docs/field-operations.md)
 - [Validation summary](docs/validation.md)
 
+## Representative results
+
+The figures below summarise the 2025 validation campaign (lakes and a sheltered
+coastal site). Raw field logs are retained separately and are not part of this
+repository. The synthetic replay in `data/` reproduces the same processing path.
+
+| Metric | Result |
+|---|---|
+| Depth resolution (sensor) | 0.002 m |
+| Depth accuracy, 0–20 m, after calibration | 0.018 m RMSE |
+| Horizontal position, RTK fixed | 0.021 m + 1 ppm |
+| Output rate | 5 Hz telemetry, 20 Hz internal |
+| Link range, 868 MHz, 22 dBm | 3.2 km line of sight |
+| Command delivery | 99.6 % first attempt, 100 % after retry |
+| Mission duration, 20 m station | 95 s |
+
+See [docs/validation.md](docs/validation.md) for the test matrix and caveats.
+
