@@ -146,3 +146,6 @@ repository. The synthetic replay in `data/` reproduces the same processing path.
 
 See [docs/validation.md](docs/validation.md) for the test matrix and caveats.
 
+## License
+
+MIT — see [LICENSE](LICENSE).
